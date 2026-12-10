@@ -4,6 +4,8 @@ const B='https://meckgis.mecklenburgcountync.gov/server/rest/services';
 const OWN=B+'/TaxParcel_Camaownershipvalues/FeatureServer/0/query';
 const CAMA=B+'/TaxParcel_camadata/FeatureServer/0/query';
 const PARCEL_ZOOM=16;
+const BOUND=B+'/CountyBoundary/FeatureServer/0/query';
+let countyRings=null,searched=false;
 let map,parcels,selected,loadCtl,moveTimer,sugTimer,sugSeq=0,current=null,bases,baseName='aerial';
 
 const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -30,6 +32,26 @@ function normAddr(t){
 }
 
 function setHint(t){const h=document.getElementById('ghint');if(!h)return;h.textContent=t||'';h.hidden=!t}
+function inCounty(lat,lng){
+  if(!countyRings)return true;
+  let inside=false;
+  for(const ring of countyRings){for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [xi,yi]=ring[i],[xj,yj]=ring[j];if(((yi>lat)!==(yj>lat))&&(lng<(xj-xi)*(lat-yi)/(yj-yi)+xi))inside=!inside}}
+  return inside;
+}
+async function loadBoundary(){
+  try{
+    const d=await q(BOUND,{f:'geojson',where:'1=1',outFields:'',outSR:'4326',maxAllowableOffset:'0.0002'});
+    const f=d.features&&d.features[0];if(!f)return;
+    const g=f.geometry,polys=g.type==='Polygon'?[g.coordinates]:g.coordinates;
+    countyRings=polys.map(p=>p[0]);
+    const world=[[-89,-179],[-89,179],[89,179],[89,-179]];
+    L.polygon([world,...countyRings.map(r=>r.map(([x,y])=>[y,x]))],{pane:'bound',stroke:false,fillColor:'#c62828',fillOpacity:.07,interactive:false}).addTo(map);
+    const line=L.geoJSON(d,{pane:'bound',interactive:false,style:{color:'#d32f2f',weight:2.5,opacity:.75,fill:false}}).addTo(map);
+    if(!searched)map.fitBounds(line.getBounds(),{padding:[16,16]});
+    const lg=document.createElement('div');lg.className='glegend';lg.innerHTML='<i></i>Searchable area: Mecklenburg County';document.querySelector('.gmap').appendChild(lg);
+  }catch(e){}
+}
+function outsideMsg(){showPanel('<div class="empty"><b>Outside Mecklenburg County</b>This map only has records for properties inside the red line. For other counties, use that county\'s own GIS site.</div>')}
 function updateHint(){if(map.getZoom()<PARCEL_ZOOM)setHint('Zoom in to see parcel lines, or search an address');else setHint('')}
 
 function parcelStyle(){return baseName==='aerial'?{color:'#ffffff',weight:1,opacity:.85,fillOpacity:0}:{color:'#14675a',weight:1,opacity:.8,fillOpacity:0}}
@@ -135,7 +157,7 @@ async function suggest(text){
   }catch(e){if(seq===sugSeq)g.innerHTML='<div class="m">County search is not responding. Try again in a moment.</div>'}
 }
 
-function pick(pid,label){hideSug();if(label)document.getElementById('gq').value=label;selectPid(pid,true)}
+function pick(pid,label){searched=true;hideSug();if(label)document.getElementById('gq').value=label;selectPid(pid,true)}
 
 function setBase(name){
   baseName=name;
@@ -154,14 +176,17 @@ window.initGIS=function(){
     streets:[L.tileLayer(esri+'World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:20,attribution:'Map © Esri'})]
   };
   parcels=L.geoJSON(null,{style:parcelStyle,onEachFeature:(f,l)=>{l.on('click',e=>{L.DomEvent.stopPropagation(e);pick(f.properties.pid)})}}).addTo(map);
+  map.createPane('bound');map.getPane('bound').style.zIndex=390;map.getPane('bound').style.pointerEvents='none';
   setBase('aerial');
+  loadBoundary();
   map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
   map.attributionControl.addAttribution('Parcels © Mecklenburg County');
   map.on('moveend',()=>{clearTimeout(moveTimer);moveTimer=setTimeout(loadParcels,250)});
   map.on('click',async e=>{
+    if(!inCounty(e.latlng.lat,e.latlng.lng)){outsideMsg();return}
     if(map.getZoom()<14){map.setView(e.latlng,PARCEL_ZOOM);return}
     try{const d=await q(OWN,{where:'1=1',geometry:e.latlng.lng+','+e.latlng.lat,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects',outFields:'pid',returnGeometry:'false',resultRecordCount:'1'});
-      if(d.features&&d.features.length)pick(d.features[0].attributes.pid)}catch(err){panelError()}
+      if(d.features&&d.features.length)pick(d.features[0].attributes.pid);else showPanel('<div class="empty"><b>No parcel here</b>Streets and public right-of-way are not tax parcels. Tap inside a lot.</div>')}catch(err){panelError()}
   });
   document.querySelectorAll('.gbase button').forEach(b=>b.addEventListener('click',()=>setBase(b.dataset.base)));
   const inp=document.getElementById('gq'),sug=document.getElementById('gsug');
