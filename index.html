@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agape Investments | Deal Analyzer</title>
+<meta name="description" content="Agape Investments rental deal analyzer for small multifamily properties in Charlotte, NC.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2314675a'/%3E%3Ctext x='16' y='23' font-family='Georgia,serif' font-size='20' font-weight='700' fill='white' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: summary strip on top, analysis column left, sticky assumptions panel right. */
+:root{--bg:#f4f5f2;--panel:#fff;--ink:#1b2420;--muted:#5d6a63;--line:#dfe3dd;--accent:#14675a;--accent-soft:#e1f0ec;--good:#1f7a4d;--good-bg:#e4f4ea;--warn:#8a5d00;--warn-bg:#fbf1d8;--crit:#b03a2e;--crit-bg:#f9e5e2;--info:#2f5d9e;--info-bg:#e6eefa;--display:'Newsreader',Georgia,serif;--body:'IBM Plex Sans',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121715;--panel:#1a211e;--ink:#e8ede9;--muted:#9aa8a0;--line:#2b3631;--accent:#5cc2ad;--accent-soft:#1c332e;--good:#5bc48a;--good-bg:#173126;--warn:#e0b04a;--warn-bg:#35290e;--crit:#ef7a6c;--crit-bg:#3a1c18;--info:#8db4ec;--info-bg:#182638;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121715;--panel:#1a211e;--ink:#e8ede9;--muted:#9aa8a0;--line:#2b3631;--accent:#5cc2ad;--accent-soft:#1c332e;--good:#5bc48a;--good-bg:#173126;--warn:#e0b04a;--warn-bg:#35290e;--crit:#ef7a6c;--crit-bg:#3a1c18;--info:#8db4ec;--info-bg:#182638;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0}body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:24px 16px 8px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.top h1{font-size:34px;line-height:1.1;margin-top:4px}
+.sub{color:var(--muted);margin-top:4px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.sub select,.sub input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+.sub input.yr{width:84px}
+.btn{font:inherit;font-weight:500;color:var(--accent);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.verdict{display:flex;flex-direction:column;gap:2px;min-width:230px;padding:12px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);border-left:6px solid var(--muted)}
+.verdict .lab{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.verdict .big{font-family:var(--display);font-size:26px;line-height:1.1}
+.verdict .why{font-size:13px;color:var(--muted)}
+.verdict.good{border-left-color:var(--good)}.verdict.good .big{color:var(--good)}
+.verdict.warn{border-left-color:var(--warn)}.verdict.warn .big{color:var(--warn)}
+.verdict.bad{border-left-color:var(--crit)}.verdict.bad .big{color:var(--crit)}
+</style>
+<style>
+.brand{border-bottom:1px solid var(--line);background:var(--panel)}
+.brand-in{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--ink)}
+.logo .mark{width:34px;height:34px;border-radius:8px;background:var(--accent);color:var(--panel);display:grid;place-items:center;font-size:20px}
+.logo small{font-family:var(--body);font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-left:4px}
+@media print{.brand .btn,.side{display:none!important}.main{grid-template-columns:1fr}body{background:#fff}}
+</style>
+<div class="brand"><div class="brand-in"><div class="logo"><span class="mark" aria-hidden="true">A</span>Agape Investments<small>Deal Analyzer</small></div><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div></div>
+<header class="top">
+  <div>
+    <div class="eyebrow">Rental deal analysis · small multifamily</div>
+    <h1 id="title">Property</h1>
+    <div class="sub">
+      <label>ZIP <select id="zipSel" data-k="zip"></select></label>
+      <label>Address <input id="addr" data-k="address" type="text" size="18" placeholder="Property address"></label>
+      <label>Year built <input id="yr" class="yr" data-k="year" type="number" min="1850" max="2030" placeholder="optional"></label>
+    </div>
+  </div>
+  <div class="verdict" id="verdict"><span class="lab">Recommendation</span><span class="big">…</span><span class="why"></span></div>
+</header>
+
+<style>
+.kpis{max-width:1240px;margin:8px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.kpi{background:var(--panel);padding:12px 14px}
+.kpi .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--display);font-size:26px;line-height:1.2}
+.kpi .n{font-size:12px;color:var(--muted)}
+.kpis-wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.kpis{padding:0;margin:8px 0 0}
+.pos{color:var(--good)}.neg{color:var(--crit)}
+</style>
+<div class="kpis-wrap"><div class="kpis" id="kpis"></div></div>
+
+<style>
+.main{max-width:1240px;margin:16px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h2{font-size:21px;margin-bottom:10px}
+.card h2 small{font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted);margin-left:8px}
+.gap{border-left:4px solid var(--accent);padding:6px 0 6px 14px;font-size:16px}
+.gap b{font-weight:600}
+.flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:14px}
+.flag{border-radius:8px;padding:10px 12px;border-left:4px solid;font-size:14px}
+.flag b{display:block;font-weight:600}
+.flag span{color:var(--muted);font-size:13px}
+.flag.good{background:var(--good-bg);border-color:var(--good)}
+.flag.warn{background:var(--warn-bg);border-color:var(--warn)}
+.flag.bad{background:var(--crit-bg);border-color:var(--crit)}
+.flag.info{background:var(--info-bg);border-color:var(--info)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tr.tot td{font-weight:600;border-top:2px solid var(--line)}
+tr.sub td{color:var(--muted)}
+tr.hl td{background:var(--accent-soft)}
+.note{font-size:12px;color:var(--muted);margin:8px 0 0}
+</style>
+<main class="main">
+  <div class="col">
+    <section class="card" id="verdictCard"><h2>Investment verdict</h2><div class="gap" id="gap"></div><div class="flags" id="flagsTop"></div></section>
+    <section class="card"><h2>Rental expense breakdown<small>your inputs, monthly and annual</small></h2><div class="scroll"><table id="expTable"></table></div><p class="note" id="expNote"></p></section>
+    <section class="card"><h2>Max offer thresholds<small>price that reaches each cash-on-cash target</small></h2><div class="scroll"><table id="maxTable"></table></div><p class="note">Max offer holds rent, rate, down payment, closing costs and rehab fixed. Taxes and insurance are fixed dollar amounts, so they do not change with price.</p></section>
+
+<style>
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--body)}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.chart .zero{stroke:var(--muted);stroke-width:1}
+.chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round}
+.chart .tg{stroke:var(--good);stroke-width:1.5;stroke-dasharray:5 4}
+.chart .cur{stroke:var(--ink);stroke-width:1.5}
+.chart .mo{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:3 3}
+.chart .dot{fill:var(--accent);stroke:var(--panel);stroke-width:2}
+.chart .lbl{fill:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+.grid td.c{text-align:center;font-weight:500;border:1px solid var(--panel)}
+.grid td.good{background:var(--good-bg);color:var(--good)}.grid td.warn{background:var(--warn-bg);color:var(--warn)}.grid td.bad{background:var(--crit-bg);color:var(--crit)}
+.grid td.cur{outline:2px solid var(--ink);outline-offset:-2px}
+</style>
+    <section class="card"><h2>Price against return<small>cash-on-cash at your rent, 150K to 600K</small></h2><svg class="chart" id="chart" viewBox="0 0 640 260" role="img" aria-label="Cash-on-cash return by purchase price"></svg><div class="legend"><span><i style="border-color:var(--accent)"></i>Cash-on-cash</span><span><i style="border-color:var(--good);border-top-style:dashed"></i>Your target</span><span><i style="border-color:var(--ink)"></i>Your price</span><span><i style="border-color:var(--warn);border-top-style:dashed"></i>Max offer at target</span></div></section>
+    <section class="card"><h2>Price and rent grid<small>cash-on-cash by purchase price and rent per unit</small></h2><div class="scroll"><table class="grid" id="grid"></table></div><p class="note">Green meets your target, amber is positive but under it, red loses money. The outlined cell is closest to your current inputs.</p></section>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tile{background:var(--panel);padding:10px 12px}
+.tile .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tile .v{font-family:var(--display);font-size:22px}
+.tile .n{font-size:12px;color:var(--muted)}
+.grades{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.grade{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13px}
+.grade b{font-family:var(--display);font-size:18px;margin-left:6px}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.pill.good{background:var(--good-bg);color:var(--good)}.pill.warn{background:var(--warn-bg);color:var(--warn)}.pill.bad{background:var(--crit-bg);color:var(--crit)}.pill.info{background:var(--info-bg);color:var(--info)}
+#zipTable tbody tr{cursor:pointer}
+#zipTable tbody tr:hover td{background:var(--accent-soft)}
+h3{font-size:16px;margin:16px 0 6px}
+</style>
+    <section class="card"><h2>Neighborhood and demographics<small id="zipHead"></small></h2><div class="tiles" id="zipTiles"></div><div class="grades" id="zipGrades"></div><p id="zipNote" class="note" style="font-size:14px;color:var(--ink)"></p>
+      <h3>Affordability for the 50–80% AMI goal</h3><div class="tiles" id="amiTiles"></div>
+      <h3>All nine ZIPs <small style="font-family:var(--body);font-weight:400;color:var(--muted);font-size:12px">click a row to switch</small></h3><div class="scroll"><table id="zipTable"></table></div>
+      <p class="note">Rent, home value, income, renter share and grades are Niche medians. Housing age, occupancy, density, jobs per acre, new construction and rented houses come from the Charlotte Quality of Life Explorer, taken at neighborhood level (about one square mile), so treat them as ZIP-area medians, not block-level facts. Tiers reflect a supply and demand review of each ZIP.</p></section>
+    <section class="card"><h2>Risk assessment</h2><div class="flags" id="flags"></div></section>
+  </div>
+
+<style>
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow-y:auto;padding:16px}
+.side h2{font-size:21px;margin-bottom:2px}
+.side .hint{font-size:12px;color:var(--muted);margin:0 0 10px}
+.grp{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin:16px 0 6px;font-weight:600}
+.ctl{margin-bottom:12px}
+.ctl .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.ctl .row label{color:var(--ink)}
+.ctl .in{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--bg)}
+.ctl .in input{width:84px;border:0;background:transparent;color:var(--ink);font:inherit;text-align:right;padding:2px}
+.ctl .in span{color:var(--muted);font-size:12px}
+.ctl input[type=range]{width:100%;accent-color:var(--accent);margin:4px 0 0}
+.ctl .h{font-size:11px;color:var(--muted)}
+.reset{width:100%;margin-top:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg button{font:inherit;font-size:12px;border:0;background:var(--bg);color:var(--muted);padding:2px 9px;cursor:pointer}.seg button.on{background:var(--accent);color:var(--panel)}.seg.wide{display:flex;margin-bottom:10px}.seg.wide button{flex:1;padding:6px 8px;font-size:13px}.ctl .rt{display:flex;align-items:center;gap:6px}.ctl select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;margin-top:4px}
+@media (max-width:900px){.main{grid-template-columns:1fr}.side{position:static;max-height:none;order:-1}.top h1{font-size:28px}}
+</style>
+  <aside class="card side" aria-label="Adjust assumptions"><h2>Adjust assumptions</h2><p class="hint">Drag a slider or type a number. Every figure on the page updates.</p><div id="controls"></div><button class="btn reset" id="reset" type="button">Reset to starting values</button><button class="btn reset" id="copy" type="button">Copy summary</button></aside>
+</main>
+
+<style>
+.foot{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:12px}
+</style>
+<footer class="foot">© Agape Investments. Estimates for discussion only, not an appraisal, offer, or lending advice. Starting values are examples; replace them with the property's actual figures, quotes and inspection results. In seller finance with no payments, cash flow is shown before the balloon, which you would repay by refinancing or selling.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const fm=(n,d=0)=>{if(n===Infinity)return 'No limit';if(!isFinite(n))return '—';const s=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});return (n<0?'-$':'$')+s};
+const fp=(n,d=1)=>isFinite(n)?(n*100).toFixed(d)+'%':'—';
+const Z={
+28205:{tier:'Tier 1',demand:'High',rent:1460,value:457200,income:75622,renters:57,night:'A+',commute:'A-',jobs:'B-',schools:'C+',feel:'Dense suburban',age:63.5,occ:93.0,pop:7,jpa:1.81,newc:1.85,rented:29.6,note:'Dense (7 people/acre), oldest stock, little new building. Best overall fit.'},
+28212:{tier:'Tier 1',demand:'High',rent:1362,value:266900,income:52723,renters:62,night:'B+',commute:'B',jobs:'C',schools:'B-',feel:'Urban-suburban mix',age:44.5,occ:93.5,pop:7,jpa:1.37,newc:0,rented:26.3,note:'Lowest rent and income of the nine; almost no new building.'},
+28217:{tier:'Tier 1',demand:'High',rent:1594,value:263300,income:64028,renters:70,night:'A+',commute:'B+',jobs:'B-',schools:'C',feel:'Urban-suburban mix',age:54,occ:94.2,pop:5,jpa:3.2,newc:0.4,rented:28,note:'Most renter-heavy ZIP; job-rich (airport and industrial). New building is concentrated in a few neighborhoods.'},
+28206:{tier:'Tier 2 (watch)',demand:'Medium',rent:1400,value:298600,income:61818,renters:67,night:'A+',commute:'A-',jobs:'B-',schools:'C-',feel:'Urban-suburban mix',age:57,occ:92.3,pop:3,jpa:2.11,newc:7,rented:35.6,note:'Oldest affordable stock, but redevelopment is arriving and density is low.'},
+28215:{tier:'Tier 3',demand:'Low-Medium',rent:1449,value:315000,income:71162,renters:33,night:'B',commute:'B',jobs:'B-',schools:'C+',feel:'Not listed',age:42,occ:92.9,pop:5,jpa:0.47,newc:0.1,rented:29.7,note:'Mostly owner-occupied; fewest jobs per acre.'},
+28213:{tier:'Tier 3',demand:'Medium',rent:1444,value:282900,income:58146,renters:56,night:'A',commute:'B',jobs:'C+',schools:'C-',feel:'Dense suburban',age:27,occ:87.9,pop:5,jpa:0.77,newc:0.2,rented:29.9,note:'Youngest stock, loosest occupancy; university-driven. Other half of the ZIP: age 31.5, occupancy 88.9%.'},
+28216:{tier:'Tier 3',demand:'Low',rent:1560,value:287000,income:65795,renters:49,night:'A',commute:'B',jobs:'B',schools:'C+',feel:'Dense suburban',age:29,occ:94.8,pop:2,jpa:0.54,newc:0.4,rented:30.4,note:'Tightest occupancy but thin density and young housing.'},
+28209:{tier:'Skip',demand:'High',rent:1710,value:623000,income:101873,renters:52,night:'A+',commute:'A-',jobs:'A-',schools:'B+',feel:'Urban-suburban mix',age:64,occ:92.1,pop:6,jpa:4.3,newc:8.75,rented:19,note:'Strong market, but too expensive for 50-80% AMI renters.'},
+28210:{tier:'Skip',demand:'Medium',rent:1554,value:531700,income:100824,renters:44,night:'A',commute:'A-',jobs:'B+',schools:'B+',feel:'Urban-suburban mix',age:48.5,occ:94,pop:5,jpa:1.34,newc:0.3,rented:8.9,note:'Mostly owner-occupied and high income; thin rental market.'}
+};
+const ORDER=[28205,28212,28217,28206,28215,28213,28216,28209,28210];
+const START={address:'',zip:28215,year:'',units:2,price:400000,rent:1400,down:25,downMode:'pct',fin:'bank',rate:7,term:30,sfType:'none',sfRate:0,sfTerm:30,balloon:5,closing:3,rehab:10000,tax:2416,ins:1440,vac:5,vacMode:'pct',rm:8,rmMode:'pct',capex:5,capexMode:'pct',mgmt:8,mgmtMode:'pct',util:1200,target:10,ami:112200};
+const S=Object.assign({},START);
+const LBL={price:'Purchase price',rent:'Rent per unit, per month',units:'Number of units',rehab:'Rehab and one-time costs',down:'Down payment',rate:'Interest rate',term:'Loan term',closing:'Closing costs',tax:'Property tax and solid-waste fees',ins:'Insurance',util:'Owner-paid utilities and other',vac:'Vacancy',rm:'Repairs and maintenance',capex:'CapEx reserve',mgmt:'Property management',target:'Target cash-on-cash',ami:'100% AMI, 4-person household',sfRate:'Seller note interest',sfTerm:'Amortization',balloon:'Balloon due in'};
+const MODEKEYS=['vac','rm','capex','mgmt','down'];
+const HINT={tax:'Use the current county bill. A sale can trigger reassessment at the new price.',ins:'Replace with an insurance quote.',rate:'Assumption. Replace with a current quote.',rehab:'Placeholder until inspection.',down:'Switch between a percent of price and a dollar amount.'};
+function spec(k){
+  const am=S[k+'Mode']==='amt',inc=am?[0,10000,100,'$','/yr']:[0,15,0.5,'','% of income'];
+  const T={price:[100000,1000000,5000,'$',''],rent:[800,2600,25,'$',''],units:[1,4,1,'','units'],rehab:[0,150000,1000,'$',''],rate:[4,10,0.125,'','%'],term:[15,30,5,'','years'],closing:[0,6,0.25,'','% of price'],tax:[0,10000,50,'$','/yr'],ins:[0,6000,50,'$','/yr'],util:[0,6000,100,'$','/yr'],target:[0,20,0.5,'','%'],ami:[60000,160000,1000,'$',''],sfRate:[0,12,0.25,'','%'],sfTerm:[5,40,5,'','years'],balloon:[1,15,1,'','years'],
+   vac:am?[0,10000,100,'$','/yr']:[0,15,0.5,'','% of rent'],rm:inc,capex:inc,mgmt:inc,down:am?[0,Math.max(100000,S.price),1000,'$','']:[0,60,0.5,'','% of price']};
+  return T[k];
+}
+function ctl(k){
+  const [mn,mx,st,pre,suf]=spec(k),pct=S[k+'Mode']!=='amt';
+  const tg=MODEKEYS.includes(k)?`<span class="seg" role="group" aria-label="${LBL[k]} unit"><button type="button" data-mode="${k}" data-v="pct" class="${pct?'on':''}" aria-pressed="${pct}">%</button><button type="button" data-mode="${k}" data-v="amt" class="${pct?'':'on'}" aria-pressed="${!pct}">$</button></span>`:'';
+  return `<div class="ctl"><div class="row"><label for="n_${k}">${LBL[k]}</label><span class="rt">${tg}<span class="in">${pre?`<span>${pre}</span>`:''}<input id="n_${k}" data-k="${k}" type="number" min="${mn}" max="${mx*10}" step="${st}"><span>${suf}</span></span></span></div><input id="r_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}" aria-label="${LBL[k]}">${HINT[k]?`<div class="h">${HINT[k]}</div>`:''}</div>`;
+}
+function buildControls(){
+  const sel=`<div class="ctl"><div class="row"><label for="n_sfType">Seller payments</label></div><select id="n_sfType" data-k="sfType"><option value="none">No payments during the hold</option><option value="io">Interest only</option><option value="amort">Amortizing payments</option></select><div class="h">${S.sfType==='none'?'Any interest accrues and is due with the balloon.':S.sfType==='io'?'Interest is paid monthly; the full note is due at the balloon.':'Payments follow the amortization below; the remaining balance is due at the balloon.'}</div></div>`;
+  const fin=`<div class="seg wide" role="group" aria-label="Financing type"><button type="button" data-fin="bank" class="${S.fin==='bank'?'on':''}" aria-pressed="${S.fin==='bank'}">Bank loan</button><button type="button" data-fin="seller" class="${S.fin==='seller'?'on':''}" aria-pressed="${S.fin==='seller'}">Seller finance</button></div>`;
+  const loan=S.fin==='bank'?ctl('rate')+ctl('term'):sel+(S.sfType==='none'?'':ctl('sfRate'))+(S.sfType==='none'?ctl('sfRate'):'')+(S.sfType==='amort'?ctl('sfTerm'):'')+ctl('balloon');
+  const G=[['Deal',['price','rent','units','rehab'].map(ctl).join('')],['Financing',fin+ctl('down')+loan+ctl('closing')],['Operating costs',['tax','ins','util','vac','rm','capex','mgmt'].map(ctl).join('')],['Targets',['target','ami'].map(ctl).join('')]];
+  $('controls').innerHTML=G.map(([g,body])=>`<div class="grp">${g}</div>${body}`).join('');
+  syncControls();
+}
+function syncControls(){document.querySelectorAll('#controls [data-k]').forEach(e=>{e.value=S[e.dataset.k]})}
+
+function annFactor(r,n){const i=r/12,N=n*12;return (i===0?1/N:i/(1-Math.pow(1+i,-N)))*12}
+const rateOf=s=>s.fin==='seller'?s.sfRate/100:s.rate/100;
+function payFactor(s,r=rateOf(s)){if(s.fin==='seller'){if(s.sfType==='none')return 0;if(s.sfType==='io')return r;return annFactor(r,s.sfTerm)}return annFactor(r,s.term)}
+function model(s){
+  const gpr=s.units*s.rent*12,vacLoss=s.vacMode==='amt'?Math.min(s.vac,gpr):gpr*s.vac/100,egi=gpr-vacLoss;
+  const pc=(v,mode)=>mode==='amt'?v:egi*v/100;
+  const exp={tax:s.tax,ins:s.ins,rm:pc(s.rm,s.rmMode),capex:pc(s.capex,s.capexMode),mgmt:pc(s.mgmt,s.mgmtMode),util:s.util};
+  const opex=Object.values(exp).reduce((a,b)=>a+b,0),noi=egi-opex;
+  const down=s.downMode==='amt'?Math.min(s.down,s.price):s.price*s.down/100,loan=s.price-down,k=payFactor(s),ds=loan*k,cf=noi-ds;
+  const cash=down+s.price*s.closing/100+s.rehab;
+  let balloon=0;
+  if(s.fin==='seller'){const r=s.sfRate/100,n=s.balloon*12;
+    if(s.sfType==='none')balloon=loan*Math.pow(1+r,s.balloon);
+    else if(s.sfType==='io')balloon=loan;
+    else{const i=r/12,pay=ds/12;balloon=i===0?loan-pay*n:loan*Math.pow(1+i,n)-pay*(Math.pow(1+i,n)-1)/i}
+    balloon=Math.max(0,balloon)}
+  return{gpr,egi,exp,opex,noi,down,loan,k,ds,cf,cash,balloon,coc:cf/cash,cap:noi/s.price,dscr:ds>0?noi/ds:Infinity,grm:s.price/gpr,be:(opex+ds)/gpr,onepct:gpr/12/s.price,opexRatio:opex/egi,vacLoss};
+}
+function maxOffer(s,m,t){
+  const c=s.closing/100,k=m.k;
+  if(s.downMode==='amt'){const D=s.down,num=m.noi+k*D-t*D-t*s.rehab,den=k+t*c;if(num<=0)return NaN;return den>0?num/den:Infinity}
+  const d=s.down/100,den=k*(1-d)+t*(d+c),num=m.noi-t*s.rehab;if(num<=0)return NaN;return den>0?num/den:Infinity;
+}
+function breakEvenRate(s,m){if(m.k===0)return NaN;const cf=r=>m.noi-m.loan*payFactor(s,r);if(cf(0.0001)<0)return NaN;if(cf(0.2)>=0)return 0.2;let lo=0.0001,hi=0.2;for(let i=0;i<40;i++){const mid=(lo+hi)/2;cf(mid)>=0?lo=mid:hi=mid}return lo}
+const cocAt=(price,rent)=>model(Object.assign({},S,{price,rent})).coc;
+const AMI=(pct)=>S.ami*pct*0.3/12;
+
+function render(){
+  const z=Z[S.zip],m=model(S),t=S.target/100,mo=maxOffer(S,m,t);
+  $('title').textContent=(S.address||'Property')+', Charlotte, NC '+S.zip;
+  // verdict
+  let cls,word,why;
+  if(m.coc>=t){cls='good';word='Acquire';why='Meets your '+S.target+'% target at this price.'}
+  else if(isFinite(mo)&&S.price<=mo*1.1){cls='warn';word='Negotiate';why='Within 10% of the price that meets your target.'}
+  else{cls='bad';word='Pass at this price';why=isFinite(mo)?'Offer near '+fm(mo)+' to meet your target.':'No price meets your target at these inputs.'}
+  $('verdict').className='verdict '+cls;$('verdict').innerHTML=`<span class="lab">Recommendation</span><span class="big">${word}</span><span class="why">${why}</span>`;
+  // kpis
+  const seller=S.fin==='seller',payNote=seller?({none:'No payments during the hold',io:'Seller note, interest only',amort:'Seller note, amortizing'})[S.sfType]:'Principal and interest only',fin=isFinite(m.dscr);
+  const kp=[['Cash-on-cash',fp(m.coc),'Annual cash flow ÷ cash invested',m.coc>=t?'pos':(m.coc<0?'neg':'')],['Annual cash flow',fm(m.cf),fm(m.cf/12)+' per month',m.cf>=0?'pos':'neg'],['Cash invested',fm(m.cash),'Down '+fm(m.down)+' + closing + rehab',''],[seller?'Monthly seller payment':'Monthly mortgage',fm(m.ds/12),payNote,''],['Monthly rent',fm(S.units*S.rent),fm(S.rent)+' × '+S.units+' units',''],['NOI',fm(m.noi),'Cap rate '+fp(m.cap),''],['DSCR',fin?m.dscr.toFixed(2):'n/a',fin?(m.dscr>=1.25?'Clears typical lender minimum':'Below the usual 1.20–1.25 minimum'):'No loan payments',fin?(m.dscr>=1.25?'pos':'neg'):'']];
+  if(m.balloon>0)kp.push(['Balloon due',fm(m.balloon),'In '+S.balloon+' years','neg']);
+  $('kpis').innerHTML=kp.map(([k,v,n,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v ${c}">${v}</div><div class="n">${n}</div></div>`).join('');
+  // gap
+  $('gap').innerHTML=m.coc>=t?`This meets your <b>${S.target.toFixed(1)}%</b> target. Cash-on-cash is <b>${fp(m.coc)}</b> at <b>${fm(S.price)}</b>. The highest price that still reaches the target is <b>${fm(mo)}</b>.`:`This misses your <b>${S.target.toFixed(1)}%</b> target. Cash-on-cash is <b>${fp(m.coc)}</b> at <b>${fm(S.price)}</b>. ${isFinite(mo)?`It reaches ${S.target.toFixed(1)}% at a <b>${fm(mo)}</b> offer, <b>${fm(S.price-mo)}</b> lower.`:'No price reaches it at these rent and cost inputs.'}`;
+  // expenses
+  const lab=k=>S[k+'Mode']==='amt'?'fixed amount':S[k]+'%';
+  const row=(l,a,cls='')=>`<tr class="${cls}"><td>${l}</td><td>${fm(a/12)}</td><td>${fm(a)}</td></tr>`;
+  $('expTable').innerHTML=`<thead><tr><th>Line item</th><th>Monthly</th><th>Annual</th></tr></thead><tbody>`+
+   row(seller?'Seller note payments':'Mortgage payment (P&amp;I)',m.ds)+row('Property tax',m.exp.tax)+row('Insurance',m.exp.ins)+row('Repairs and maintenance ('+lab('rm')+')',m.exp.rm)+row('CapEx reserve ('+lab('capex')+')',m.exp.capex)+row('Property management ('+lab('mgmt')+')',m.exp.mgmt)+row('Utilities and other',m.exp.util)+row('Vacancy allowance ('+lab('vac')+')',m.vacLoss)+
+   row('Total expenses incl. mortgage and vacancy',m.opex+m.ds+m.vacLoss,'tot')+row('Gross rent income',m.gpr)+
+   `<tr class="tot"><td>Net cash flow</td><td class="${m.cf>=0?'pos':'neg'}">${fm(m.cf/12)}</td><td class="${m.cf>=0?'pos':'neg'}">${fm(m.cf)}</td></tr>`+
+   row('Operating expenses only (before mortgage)',m.opex,'sub')+row('Net operating income',m.noi,'sub')+`</tbody>`;
+  $('expNote').textContent='Down payment '+fm(m.down)+' ('+fp(m.down/S.price)+' of price). Operating expense ratio '+fp(m.opexRatio)+' of effective income. Break-even occupancy '+fp(m.be,0)+'. Gross rent multiplier '+m.grm.toFixed(1)+'. Monthly rent is '+fp(m.onepct,2)+' of price.';
+  // max offer
+  const tg=[[0,'Break-even (cash flow = 0)'],[0.08,'Floor'],[0.10,'Minimum threshold'],[0.12,'Conservative target'],[t,'Your target']];
+  const seen=new Set(),rows=[];tg.forEach(([x,l])=>{const key=x.toFixed(4)+l;if(l==='Your target'&&[0,.08,.10,.12].some(v=>Math.abs(v-x)<1e-6))return;rows.push([x,l])});
+  $('maxTable').innerHTML=`<thead><tr><th>Strategy</th><th>Target CoC</th><th>Max offer</th><th>Per unit</th><th>Vs. your price</th></tr></thead><tbody>`+rows.map(([x,l])=>{const p=maxOffer(S,m,x);return `<tr class="${l==='Your target'?'hl':''}"><td>${l}</td><td>${(x*100).toFixed(1)}%</td><td><b>${fm(p)}</b></td><td>${fm(p/S.units)}</td><td class="${p>=S.price?'pos':'neg'}">${isFinite(p)?fm(p-S.price):'—'}</td></tr>`}).join('')+`</tbody>`;
+  drawChart(m,mo);drawGrid();drawZip(m);drawFlags(m,mo);
+}
+
+function drawChart(m,mo){
+  const W=640,H=260,pl=46,pr=16,pt=22,pb=34,p0=150000,p1=600000,ps=[];for(let p=p0;p<=p1;p+=10000)ps.push(p);
+  const vs=ps.map(p=>cocAt(p,S.rent));const t=S.target/100;
+  let lo=Math.min(0,...vs),hi=Math.max(t,...vs);lo=Math.floor(lo*20)/20;hi=Math.ceil(hi*20)/20;if(hi===lo)hi=lo+0.05;
+  const X=p=>pl+(Math.min(p1,Math.max(p0,p))-p0)/(p1-p0)*(W-pl-pr),Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  let g='';const step=(hi-lo)/5;for(let i=0;i<=5;i++){const v=lo+step*i;g+=`<line class="gl" x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end">${(v*100).toFixed(0)}%</text>`}
+  for(let p=p0;p<=p1;p+=50000)g+=`<text x="${X(p)}" y="${H-12}" text-anchor="middle">${p>=1e6?'':'$'+p/1000+'K'}</text>`;
+  g+=`<line class="zero" x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}"/>`;
+  g+=`<line class="tg" x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}"/>`;
+  if(isFinite(mo)&&mo>=p0&&mo<=p1)g+=`<line class="mo" x1="${X(mo)}" x2="${X(mo)}" y1="${pt}" y2="${H-pb}"/><text x="${X(mo)}" y="${pt-6}" text-anchor="middle">${fm(mo/1000)}K</text>`;
+  g+=`<polyline class="ln" points="${ps.map((p,i)=>X(p).toFixed(1)+','+Y(vs[i]).toFixed(1)).join(' ')}"/>`;
+  const cx=X(S.price),cy=Y(Math.max(lo,Math.min(hi,m.coc)));
+  g+=`<line class="cur" x1="${cx}" x2="${cx}" y1="${pt}" y2="${H-pb}"/><circle class="dot" cx="${cx}" cy="${cy}" r="5"/><text class="lbl" x="${Math.min(W-pr-4,Math.max(pl+4,cx))}" y="${H-pb+14}" text-anchor="middle">${fp(m.coc)}</text>`;
+  $('chart').innerHTML=g;
+}
+function drawGrid(){
+  const prices=[200000,250000,300000,350000,400000,450000],rents=[1200,1300,1400,1500,1600,1700],t=S.target/100;
+  const np=prices.reduce((a,b)=>Math.abs(b-S.price)<Math.abs(a-S.price)?b:a),nr=rents.reduce((a,b)=>Math.abs(b-S.rent)<Math.abs(a-S.rent)?b:a);
+  $('grid').innerHTML=`<thead><tr><th>Price \\ rent per unit</th>${rents.map(r=>`<th>${fm(r)}</th>`).join('')}</tr></thead><tbody>`+prices.map(p=>`<tr><td><b>${fm(p)}</b></td>${rents.map(r=>{const c=cocAt(p,r);return `<td class="c ${c>=t?'good':c>=0?'warn':'bad'} ${p===np&&r===nr?'cur':''}">${fp(c)}</td>`}).join('')}</tr>`).join('')+`</tbody>`;
+}
+function drawZip(m){
+  const z=Z[S.zip],tierCls=z.tier==='Tier 1'?'good':z.tier.startsWith('Tier 2')?'info':z.tier==='Tier 3'?'warn':'bad';
+  $('zipHead').textContent='ZIP '+S.zip;
+  const tile=(k,v,n)=>`<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="n">${n||''}</div></div>`;
+  $('zipTiles').innerHTML=tile('Median household income',fm(z.income),'Niche')+tile('Renter share',z.renters+'%',z.renters>=55?'Strong renter market':'Owner-leaning')+tile('Median rent',fm(z.rent),'Niche, per month')+tile('Median home value',fm(z.value),'Whole houses')+tile('Housing age',z.age+' yrs','City QoL data')+tile('Occupancy',z.occ+'%',z.occ<90?'Looser market':'Tight market')+tile('People per acre',z.pop,'Density')+tile('Jobs per acre',z.jpa.toFixed(2),'Employment access')+tile('New construction',z.newc,'Neighborhood median')+tile('Rented houses',z.rented+'%','Share of houses')+`<div class="tile"><div class="k">Review tier</div><div class="v"><span class="pill ${tierCls}">${z.tier}</span></div><div class="n">Demand: ${z.demand}</div></div>`;
+  $('zipGrades').innerHTML=[['Nightlife',z.night],['Commute',z.commute],['Jobs',z.jobs],['Public schools',z.schools]].map(([k,v])=>`<span class="grade">${k}<b>${v}</b></span>`).join('')+`<span class="grade">Area feel<b style="font-size:14px">${z.feel}</b></span>`;
+  $('zipNote').textContent=z.note;
+  const r=S.rent,a50=AMI(.5),a80=AMI(.8),share=r*12/z.income;
+  const fit=r<=a50?['Within 50% AMI','good']:r<=a80?['Within 80% AMI','good']:['Above 80% AMI','bad'];
+  $('amiTiles').innerHTML=tile('Max rent at 50% AMI',fm(a50),'30% of income, 4-person limit')+tile('Max rent at 80% AMI',fm(a80),'30% of income, 4-person limit')+`<div class="tile"><div class="k">Your rent per unit</div><div class="v">${fm(r)}</div><div class="n"><span class="pill ${fit[1]}">${fit[0]}</span></div></div>`+tile('Rent vs. ZIP median',(r>=z.rent?'+':'')+fm(r-z.rent),'ZIP median '+fm(z.rent))+tile('Rent as share of ZIP income',fp(share),share>.3?'Above the 30% guideline':'Within the 30% guideline');
+  $('zipTable').innerHTML=`<thead><tr><th>ZIP</th><th>Tier</th><th>Demand</th><th>Rent</th><th>Income</th><th>Renters</th><th>Age</th><th>Occ.</th></tr></thead><tbody>`+ORDER.map(k=>{const q=Z[k];return `<tr data-zip="${k}" class="${k===S.zip?'hl':''}" tabindex="0"><td><b>${k}</b></td><td>${q.tier}</td><td>${q.demand}</td><td>${fm(q.rent)}</td><td>${fm(q.income)}</td><td>${q.renters}%</td><td>${q.age}</td><td>${q.occ}%</td></tr>`}).join('')+`</tbody>`;
+}
+function drawFlags(m,mo){
+  const z=Z[S.zip],f=[],t=S.target/100,yr=parseInt(S.year,10);
+  const add=(c,h,b)=>f.push(`<div class="flag ${c}"><b>${h}</b><span>${b}</span></div>`);
+  const be=breakEvenRate(S,m);
+  if(m.balloon>0)add('warn','Balloon of '+fm(m.balloon)+' due in '+S.balloon+' years','Plan a refinance or sale. Cash-on-cash here is before the balloon.');
+  if(m.cf<0)add('bad','Negative cash flow at this price and terms',fm(m.cf/12)+' per month after mortgage.');else add('good','Positive cash flow',fm(m.cf/12)+' per month after mortgage.');
+  if(isFinite(be)&&be<0.2)add(m.cf<0?'bad':'warn','Cash flow breaks even at a '+(be*100).toFixed(1)+'% rate',m.cf<0?'Rates would need to fall to that level at this price.':'Sensitive to rate increases.');else if(m.k>0&&!isFinite(be))add('bad','No interest rate breaks even','Operating income does not cover principal even at near-zero rates.');
+  if(!isFinite(m.dscr))add('info','No loan payments during the hold','DSCR does not apply. Cash flow is before the balloon.');else if(m.dscr<1.0)add('bad','DSCR under 1.0',m.dscr.toFixed(2)+': income does not cover the mortgage.');else if(m.dscr<1.25)add('warn','DSCR below a typical lender minimum',m.dscr.toFixed(2)+' against the usual 1.20–1.25.');else add('good','DSCR clears the usual minimum',m.dscr.toFixed(2));
+  if(m.coc>=t)add('good','Meets your '+S.target+'% cash-on-cash target',fp(m.coc)+' at this price.');else add('warn','Misses your '+S.target+'% target',fp(m.coc)+' at this price; max offer '+fm(mo)+'.');
+  if(S.rent<=AMI(.8))add('good','Rent fits the 80% AMI goal',fm(S.rent)+' against a '+fm(AMI(.8))+' cap.');else add('bad','Rent is above the 80% AMI cap',fm(S.rent)+' against '+fm(AMI(.8))+'.');
+  if(z.tier==='Tier 1')add('good','ZIP is a Tier 1 market','High demand, older stock and little new building.');else if(z.tier.startsWith('Tier 2'))add('info','ZIP is on the watch list','New construction and low density need a neighborhood-level check.');else if(z.tier==='Tier 3')add('warn','ZIP ranked Tier 3 in the supply and demand review',z.note);else add('bad','ZIP was screened out','Prices and incomes fall outside the 50–80% AMI strategy.');
+  if(z.occ<90)add('warn','Loose occupancy in the ZIP area',z.occ+'% occupied; expect more vacancy than the '+fp(m.vacLoss/m.gpr,1)+' allowance.');
+  if(z.newc>=5)add('warn','Heavy new construction nearby','Median of '+z.newc+' in the area; new supply competes for the same renters.');
+  if(S.price/S.units>z.value*0.6)add('info','High price per unit for the ZIP',fm(S.price/S.units)+' per unit against a '+fm(z.value)+' median house.');
+  if(yr){const age=new Date().getFullYear()-yr;
+    if(yr<1978)add('warn','Built before 1978: lead paint rules apply','Federal disclosure and possible abatement costs; inspect before offering.');
+    if(yr>=1965&&yr<=1973)add('warn','Possible aluminum branch wiring','Common in this period; a fire-risk and insurance issue. Get an electrical inspection.');
+    if(yr>=1978&&yr<=1995)add('warn','Possible polybutylene plumbing','Used in this period and prone to failure; check supply lines.');
+    if(age>=40)add('info','Building is '+age+' years old','Budget for roof, HVAC and plumbing replacement; the CapEx reserve is '+fp(m.exp.capex/m.egi,0)+' of income.');}
+  else add('info','Year built not entered','Add it at the top to check lead paint, wiring and plumbing risks.');
+  $('flags').innerHTML=f.join('');
+  $('flagsTop').innerHTML=f.filter(x=>/flag (good|bad|warn)/.test(x)).slice(0,4).join('');
+}
+
+function init(){
+  $('zipSel').innerHTML=ORDER.map(k=>`<option value="${k}">${k} · ${Z[k].tier}</option>`).join('');
+  $('zipSel').value=S.zip;$('addr').value=S.address;$('yr').value=S.year;
+  buildControls();render();
+}
+document.addEventListener('input',e=>{
+  const k=e.target.dataset&&e.target.dataset.k;if(!k)return;
+  if(k==='address'){S.address=e.target.value}
+  else if(k==='year'){S.year=e.target.value}
+  else if(k==='zip'){S.zip=Number(e.target.value)}
+  else if(k==='sfType'){S.sfType=e.target.value;buildControls()}
+  else{const v=parseFloat(e.target.value);if(!isFinite(v))return;S[k]=v;document.querySelectorAll('#controls [data-k="'+k+'"]').forEach(x=>{if(x!==e.target)x.value=v})}
+  render();
+});
+$('controls').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fin){S.fin=b.dataset.fin;buildControls();render();return}
+  if(b.dataset.mode){const k=b.dataset.mode,v=b.dataset.v;if((S[k+'Mode']||'pct')===v)return;
+    const m=model(S),base=k==='vac'?m.gpr:k==='down'?S.price:m.egi,cur=S[k];
+    S[k+'Mode']=v;S[k]=v==='amt'?Math.round(base*cur/100):Math.round(cur/base*1000)/10;
+    buildControls();render()}
+});
+function pickZip(tr){if(!tr)return;S.zip=Number(tr.dataset.zip);$('zipSel').value=S.zip;render()}
+$('zipTable').addEventListener('click',e=>pickZip(e.target.closest('tr[data-zip]')));
+$('zipTable').addEventListener('keydown',e=>{if(e.key==='Enter')pickZip(e.target.closest('tr[data-zip]'))});
+$('reset').addEventListener('click',()=>{Object.assign(S,START);$('zipSel').value=S.zip;$('addr').value=S.address;$('yr').value=S.year;buildControls();render()});
+$('copy').addEventListener('click',()=>{
+  const m=model(S),mo=maxOffer(S,m,S.target/100);
+  const txt=`Agape Investments deal summary\n${S.address||'Property'}, Charlotte NC ${S.zip}\nPrice ${fm(S.price)} | ${S.units} units at ${fm(S.rent)} | ${S.fin==='seller'?'seller finance ('+S.sfType+')':'bank loan at '+S.rate+'%'} | down ${fm(m.down)}\nNOI ${fm(m.noi)} | Cash flow ${fm(m.cf)}/yr | Cash-on-cash ${fp(m.coc)} | DSCR ${m.dscr.toFixed(2)}\nMax offer for ${S.target}% CoC: ${fm(mo)}`;
+  const b=$('copy');try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy blocked here'})}catch(err){b.textContent='Copy blocked here'}
+  setTimeout(()=>{b.textContent='Copy summary'},1800);
+});
+init();
+</script>
+</body>
+</html>
