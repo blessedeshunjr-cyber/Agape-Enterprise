@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#15291f"/><svg x="5" y="10" width="54" height="44" viewBox="42 18 142 92">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#a8864f"/><stop offset=".55" stop-color="#c4a56d"/><stop offset="1" stop-color="#d8bf8a"/>
+    </linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="216" height="133">
+      <rect x="0" y="0" width="216" height="133" fill="#fff"/>
+      <path d="M58.5,108.5 C80,89 103,63 135,60 C156,58 171,63 181,69.5 C166,65.8 151,65.2 137,68.5 C112,75 93,96 78.5,108.5 Z" fill="#000" stroke="#000" stroke-width="5" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g fill="#eee6d7" mask="url(#cut)">
+    <path d="M107.6,20.2 L168.5,108 L143.4,108 L100.6,37.4 Z"/>
+    <path d="M100.9,36.2 L102.6,39.4 L58.2,104.6 C55.6,107.2 51.4,108.4 44.8,108.2 C49.6,106.8 53,104.6 55.6,101.2 Z"/>
+  </g>
+  <path fill="url(#gold)" d="M58.5,108.5 C80,89 103,63 135,60 C156,58 171,63 181,69.5 C166,65.8 151,65.2 137,68.5 C112,75 93,96 78.5,108.5 Z"/>
+</svg></svg>

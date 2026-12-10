@@ -54,7 +54,7 @@ async function loadBoundary(){
 function outsideMsg(){showPanel('<div class="empty"><b>Outside Mecklenburg County</b>This map only has records for properties inside the red line. For other counties, use that county\'s own GIS site.</div>')}
 function updateHint(){if(map.getZoom()<PARCEL_ZOOM)setHint('Zoom in to see parcel lines, or search an address');else setHint('')}
 
-function parcelStyle(){return baseName==='aerial'?{color:'#ffffff',weight:1,opacity:.85,fillOpacity:0}:{color:'#14675a',weight:1,opacity:.8,fillOpacity:0}}
+function parcelStyle(){return baseName==='aerial'?{color:'#ffffff',weight:1,opacity:.85,fillOpacity:0}:{color:'#15291f',weight:1,opacity:.75,fillOpacity:0}}
 
 async function loadParcels(){
   if(!map)return;
