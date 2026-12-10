@@ -19,6 +19,7 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 </head>
 <body>
 
@@ -209,6 +210,7 @@ h3{font-size:16px;margin:16px 0 6px}
 .lk-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .lk-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
 .lk-note{font-size:12px;color:var(--muted);margin:0}
+.lk-note a{color:var(--accent)}
 a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 </style>
 <div class="view" id="view-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
@@ -231,14 +233,59 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     <p class="lk-note">Data: City of Charlotte Open Data Portal, loaded live from the City each time you open this tab. If it does not load, use "Open in a new tab".</p>
   </section>
 </div>
+<style>
+.gis-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+.gis-bar h1{font-size:28px;line-height:1.15}
+.gis-bar p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.gsearch{position:relative;flex:1;min-width:260px;max-width:460px}
+.gsearch input{width:100%;font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px 10px 36px}
+.gsearch input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
+.gsearch svg{position:absolute;left:11px;top:12px;width:16px;height:16px;color:var(--muted)}
+.gsug{position:absolute;z-index:1000;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);overflow:hidden}
+.gsug button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);padding:9px 12px;cursor:pointer}
+.gsug button:last-child{border-bottom:0}
+.gsug button:hover,.gsug button:focus{background:var(--accent-soft);outline:none}
+.gsug .m{padding:9px 12px;font-size:13px;color:var(--muted)}
+.gis-wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:12px;height:calc(100vh - 250px);min-height:560px}
+.gmap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#dfe3dd}
+#gmap{position:absolute;inset:0}
+.gbase{position:absolute;z-index:500;top:10px;right:10px;display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.gbase button{font:inherit;font-size:13px;font-weight:500;border:0;background:#fff;color:#1b2420;padding:6px 12px;cursor:pointer}
+.gbase button.on{background:#14675a;color:#fff}
+.ghint{position:absolute;z-index:500;left:50%;transform:translateX(-50%);bottom:28px;background:rgba(15,61,54,.92);color:#fff;font-size:13px;padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap}
+.gpanel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow-y:auto;padding:16px}
+.gpanel .empty{color:var(--muted);font-size:14px}
+.gpanel .empty b{display:block;font-family:var(--display);font-size:19px;color:var(--ink);margin-bottom:6px;font-weight:600}
+.gpanel h2{font-size:21px;line-height:1.2}
+.gpanel .sub2{color:var(--muted);font-size:13px;margin:2px 0 10px}
+.gpills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.gsec{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:14px 0 4px}
+.gkv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.gkv dt{color:var(--muted)}
+.gkv dd{margin:0;text-align:right;font-weight:500}
+.gbig{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-top:4px}
+.gbig div{background:var(--panel);padding:8px 10px}
+.gbig .k{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.gbig .v{font-family:var(--display);font-size:20px}
+.gact{display:flex;flex-direction:column;gap:8px;margin-top:16px}
+.gact .btn{text-align:center;justify-content:center}
+.gact .btn.pri{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+.gact .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gpanel .src{font-size:11px;color:var(--muted);margin-top:14px}
+.leaflet-container{font-family:var(--body)}
+@media (max-width:900px){.gis-wrap{grid-template-columns:1fr;height:auto;min-height:0}.gmap{height:62vh;min-height:380px}.gpanel{overflow:visible}}
+</style>
 <div class="view" id="view-gis" role="tabpanel" aria-labelledby="tab-gis" hidden>
   <section class="lk">
-    <div class="lk-bar">
-      <div><h1>GIS CLT Map</h1><p>Mecklenburg County parcels: ownership, lot lines, assessed value, sales history, zoning and aerials.</p></div>
-      <a class="btn" href="https://polaris3g.mecklenburgcountync.gov/" target="_blank" rel="noopener">Open in a new tab ↗</a>
+    <div class="gis-bar">
+      <div><h1>GIS CLT Map</h1><p>Mecklenburg County parcels: owner, lot lines, assessed value, sales and building details.</p></div>
+      <div class="gsearch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg><input id="gq" type="search" placeholder="Search an address, e.g. 4809 Malibu Dr" autocomplete="off" aria-label="Search an address" aria-controls="gsug"><div class="gsug" id="gsug" hidden></div></div>
     </div>
-    <div class="lk-frame"><div class="lk-load">Loading map…</div><iframe id="gisFrame" title="Mecklenburg County Polaris GIS map" data-src="https://polaris3g.mecklenburgcountync.gov/" allow="geolocation; fullscreen" allowfullscreen></iframe></div>
-    <p class="lk-note">Map and parcel records: Mecklenburg County Polaris 3G, loaded live from the County each time you open this tab. If it does not load, use "Open in a new tab".</p>
+    <div class="gis-wrap">
+      <div class="gmap"><div id="gmap" aria-label="Parcel map"></div><div class="gbase" role="group" aria-label="Map style"><button type="button" data-base="aerial" class="on">Aerial</button><button type="button" data-base="streets">Streets</button></div><div class="ghint" id="ghint">Zoom in to see parcel lines, or search an address</div></div>
+      <aside class="gpanel" id="gpanel" aria-live="polite"><div class="empty"><b>Select a property</b>Search an address above, or zoom in and tap any lot on the map to see its owner, value, sale history and building details.</div></aside>
+    </div>
+    <p class="lk-note">Parcel and ownership records: Mecklenburg County GIS, loaded live from the County. Aerial and street maps: Esri. Need the full county tools? <a href="https://polaris3g.mecklenburgcountync.gov/" target="_blank" rel="noopener">Open Polaris ↗</a></p>
   </section>
 </div>
 
@@ -440,11 +487,12 @@ $('copy').addEventListener('click',()=>{
   const b=$('copy');try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy blocked here'})}catch(err){b.textContent='Copy blocked here'}
   setTimeout(()=>{b.textContent='Copy summary'},1800);
 });
-const VIEWS={analysis:['view-deal','tab-analysis',null,'Investment Intelligence'],lookup:['view-lookup','tab-lookup','lkFrame','Property Lookup'],market:['view-market','tab-market','mkFrame','Market Research'],gis:['view-gis','tab-gis','gisFrame','GIS CLT Map']};
+const VIEWS={analysis:['view-deal','tab-analysis',null,'Investment Intelligence'],lookup:['view-lookup','tab-lookup','lkFrame','Property Lookup'],market:['view-market','tab-market','mkFrame','Market Research'],gis:['view-gis','tab-gis',null,'GIS CLT Map']};
 function showView(v){
   if(!VIEWS[v])v='analysis';
   for(const [k,[view,tab,frame]] of Object.entries(VIEWS)){const on=k===v;$(view).hidden=!on;$(tab).setAttribute('aria-selected',String(on));$(tab).tabIndex=on?0:-1;if(on&&frame){const f=$(frame);if(!f.src)f.src=f.dataset.src}}
   $('printBtn').hidden=v!=='analysis';
+  if(v==='gis'&&window.initGIS)window.initGIS();
   document.title='Agape Enterprises | '+VIEWS[v][3];
 }
 const hashView=()=>location.hash.slice(1)||'analysis';
@@ -454,5 +502,7 @@ window.addEventListener('popstate',()=>showView(hashView()));
 showView(hashView());
 init();
 </script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="gis.js"></script>
 </body>
 </html>
