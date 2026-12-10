@@ -8,7 +8,7 @@ const title=s=>String(s||'').toLowerCase().replace(/\b([a-z])/g,c=>c.toUpperCase
 const STATUSES=['Pursue','Maybe','Pass'];
 const COLORS={'Not reviewed':'var(--muted)',Pursue:'var(--good)',Maybe:'var(--gold)',Pass:'var(--crit)'};
 const FIELDS=[['Contact name','text'],['Date mailed','date'],['Response','text'],['Next follow-up','date']];
-let rows=[],started=false,open=new Set(),pipeFilter='all',lastSync=null;
+let pendingZip=null,rows=[],started=false,open=new Set(),pipeFilter='all',lastSync=null;
 
 const cfg=()=>window.AGAPE_SHEET||{};
 const connected=()=>!!(cfg().url&&cfg().key);
@@ -114,9 +114,9 @@ function render(){
 
 function fillZip(){
   const zs=[...new Set(rows.map(r=>String(r.ZIP)))].sort();
-  const cur=$('lZip').value;
+  const cur=pendingZip!=null?pendingZip:$('lZip').value;pendingZip=null;
   $('lZip').innerHTML='<option value="">All ZIPs</option>'+zs.map(z=>'<option value="'+z+'">'+z+'</option>').join('');
-  $('lZip').value=zs.includes(cur)?cur:'';
+  $('lZip').value=zs.includes(cur)?cur:'';render();
 }
 
 function analyze(r){
@@ -153,6 +153,6 @@ function wire(){
 }
 
 window.initLeads=function(){if(started)return;started=true;wire();render();load().then(fillZip)};
-window.leadsFilterZip=function(z){pipeFilter='all';if(started){$('lZip').value=String(z);render()}else{window.initLeads();const t=setInterval(()=>{if(rows.length){fillZip();$('lZip').value=String(z);render();clearInterval(t)}},200);setTimeout(()=>clearInterval(t),15000)}};
+window.leadsFilterZip=function(z){pipeFilter='all';z=String(z);if(!started)window.initLeads();if(rows.length){fillZip();$('lZip').value=z;render()}else pendingZip=z};
 if(!$('view-leads').hidden)window.initLeads();
 })();

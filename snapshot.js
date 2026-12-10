@@ -8,7 +8,8 @@ const tierCls=t=>t==='Tier 1'?'good':t.startsWith('Tier 2')?'info':t==='Tier 3'?
 const tierRank=t=>t==='Tier 1'?1:t.startsWith('Tier 2')?2:t==='Tier 3'?3:4;
 
 function data(){
-  return ORDER.map(zip=>{const z=Z[zip];return Object.assign({zip,tierRank:tierRank(z.tier),rentPct:z.rent*12/z.income,p2r:z.value/(z.rent*12)},z)});
+  const g=v=>{const m={'A+':1,'A':2,'A-':3,'B+':4,'B':5,'B-':6,'C+':7,'C':8,'C-':9,'D+':10,'D':11,'D-':12,'F':13};return m[v]||99};
+  return ORDER.map(zip=>{const z=Z[zip];return Object.assign({zip,tierRank:tierRank(z.tier),rentPct:z.rent*12/z.income,p2r:z.value/(z.rent*12),nightN:g(z.night),commuteN:g(z.commute),jobsN:g(z.jobs),schoolsN:g(z.schools)},z)});
 }
 
 function bars(){
@@ -24,19 +25,7 @@ function bars(){
   const svg=$('snBars');svg.setAttribute('viewBox','0 0 '+W+' '+(H+4));svg.innerHTML=g;
 }
 
-function cards(){
-  $('snCards').innerHTML=data().map(z=>'<div class="zc"><div class="zc-h"><b>'+z.zip+'</b><span class="pill '+tierCls(z.tier)+'">'+esc(z.tier)+'</span></div>'+
-    '<div style="font-size:12px;color:var(--muted)">Demand: '+esc(z.demand)+' · '+esc(z.feel)+'</div>'+
-    '<div class="kv"><div><div class="k">Median rent</div><div class="v">'+money(z.rent)+'</div></div><div><div class="k">Home value</div><div class="v">'+money(z.value)+'</div></div>'+
-    '<div><div class="k">Household income</div><div class="v">'+money(z.income)+'</div></div><div><div class="k">Renters</div><div class="v">'+z.renters+'%</div></div>'+
-    '<div><div class="k">Rent ÷ income</div><div class="v">'+(z.rentPct*100).toFixed(0)+'%</div></div><div><div class="k">Price-to-rent</div><div class="v">'+z.p2r.toFixed(1)+'</div></div>'+
-    '<div><div class="k">Occupancy</div><div class="v">'+z.occ+'%</div></div><div><div class="k">Housing age</div><div class="v">'+z.age+' yrs</div></div></div>'+
-    '<div class="gr"><span>Nightlife<b>'+esc(z.night)+'</b></span><span>Commute<b>'+esc(z.commute)+'</b></span><span>Jobs<b>'+esc(z.jobs)+'</b></span><span>Schools<b>'+esc(z.schools)+'</b></span></div>'+
-    '<p>'+esc(z.note)+'</p>'+
-    '<div class="zb"><button class="btn" type="button" data-an="'+z.zip+'">Analyze here</button><button class="btn" type="button" data-ld="'+z.zip+'">View leads</button></div></div>').join('');
-}
-
-const COLS=[['zip','ZIP',x=>x.zip],['tierRank','Tier',x=>'<span class="pill '+tierCls(x.tier)+'">'+esc(x.tier)+'</span>'],['rent','Rent',x=>money(x.rent)],['value','Home value',x=>money(x.value)],['income','Income',x=>money(x.income)],['renters','Renters',x=>x.renters+'%'],['rentPct','Rent ÷ income',x=>(x.rentPct*100).toFixed(0)+'%'],['p2r','Price-to-rent',x=>x.p2r.toFixed(1)],['occ','Occupancy',x=>x.occ+'%'],['age','Housing age',x=>x.age],['pop','People / acre',x=>x.pop],['jpa','Jobs / acre',x=>x.jpa.toFixed(2)],['newc','New construction',x=>x.newc],['rented','Rented houses',x=>x.rented+'%']];
+const COLS=[['zip','ZIP',x=>'<b title="'+esc(x.note)+'">'+x.zip+'</b><div class="zact"><button type="button" data-ld="'+x.zip+'">Leads</button><button type="button" data-an="'+x.zip+'">Analyze</button></div>'],['tierRank','Tier',x=>'<span class="pill '+tierCls(x.tier)+'">'+esc(x.tier)+'</span>'],['rent','Rent',x=>money(x.rent)],['value','Home value',x=>money(x.value)],['income','Income',x=>money(x.income)],['renters','Renters',x=>x.renters+'%'],['rentPct','Rent ÷ income',x=>(x.rentPct*100).toFixed(0)+'%'],['p2r','Price-to-rent',x=>x.p2r.toFixed(1)],['occ','Occupancy',x=>x.occ+'%'],['age','Housing age',x=>x.age],['pop','People / acre',x=>x.pop],['jpa','Jobs / acre',x=>x.jpa.toFixed(2)],['newc','New construction',x=>x.newc],['rented','Rented houses',x=>x.rented+'%'],['nightN','Nightlife',x=>'<span class="gr">'+esc(x.night)+'</span>'],['commuteN','Commute',x=>'<span class="gr">'+esc(x.commute)+'</span>'],['jobsN','Jobs',x=>'<span class="gr">'+esc(x.jobs)+'</span>'],['schoolsN','Schools',x=>'<span class="gr">'+esc(x.schools)+'</span>']];
 function table(){
   const d=data().sort((a,b)=>{const A=a[sortKey],B=b[sortKey];return (A>B?1:A<B?-1:0)*sortDir});
   $('snTable').innerHTML='<thead><tr>'+COLS.map(([k,l])=>'<th data-k="'+k+'"'+(k===sortKey?' aria-sort="'+(sortDir>0?'ascending':'descending')+'"':'')+'>'+l+(k===sortKey?(sortDir>0?' ▲':' ▼'):'')+'</th>').join('')+'</tr></thead><tbody>'+
@@ -50,11 +39,11 @@ function exportCsv(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='Agape_Market_Snapshot.csv';a.click();
 }
 
-function renderAll(){bars();cards();table()}
+function renderAll(){bars();table()}
 window.initSnapshot=function(){
   if(!started){started=true;
     $('snTable').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;sortDir=k===sortKey?-sortDir:1;sortKey=k;table()});
-    $('snCards').addEventListener('click',e=>{
+    $('snTable').addEventListener('click',e=>{
       const an=e.target.closest('[data-an]'),ld=e.target.closest('[data-ld]');
       if(an){S.zip=Number(an.dataset.an);$('zipSel').value=S.zip;window.render();history.pushState(null,'','#analysis');showView('analysis');window.scrollTo({top:0,behavior:'smooth'})}
       if(ld){history.pushState(null,'','#leads');showView('leads');window.leadsFilterZip&&window.leadsFilterZip(ld.dataset.ld)}
