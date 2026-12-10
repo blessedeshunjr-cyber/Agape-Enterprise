@@ -203,5 +203,6 @@ window.initGIS=function(){
   updateHint();
   setTimeout(()=>map.invalidateSize(),50);
 };
+window.gisSelect=function(pid){window.initGIS();setTimeout(()=>{searched=true;pick(String(pid))},80)};
 if(!document.getElementById('view-gis').hidden)window.initGIS();
 })();
