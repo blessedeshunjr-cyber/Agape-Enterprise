@@ -58,7 +58,8 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
 .tabs .pr{font:inherit;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;margin-bottom:6px;cursor:pointer;white-space:nowrap}
 .tabs .pr:hover{background:rgba(255,255,255,.12)}
 .view[hidden]{display:none!important}
-@media print{.site-head .tabs,.side,#view-lookup{display:none!important}.main{grid-template-columns:1fr}body{background:#fff}.site-head{background:#fff;color:#000}.logo,.logo .nm small{color:#000}}
+@media (max-width:560px){.tabs{gap:3px}.tab{padding:8px 10px;font-size:13px;gap:0}.tab svg{display:none}}
+@media print{.site-head .tabs,.side,#view-lookup,#view-market{display:none!important}.main{grid-template-columns:1fr}body{background:#fff}.site-head{background:#fff;color:#000}.logo,.logo .nm small{color:#000}}
 </style>
 <header class="site-head">
   <div class="in">
@@ -69,6 +70,7 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button class="tab" role="tab" id="tab-analysis" aria-controls="view-deal" data-view="analysis"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 13.5h12M4 11V7M8 11V3M12 11V6"/></svg>Deal Analysis</button>
       <button class="tab" role="tab" id="tab-lookup" aria-controls="view-lookup" data-view="lookup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8z"/><circle cx="8" cy="6.5" r="1.6"/></svg>Property Lookup</button>
+      <button class="tab" role="tab" id="tab-market" aria-controls="view-market" data-view="market"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12.5l4-4 3 3 5-6"/><path d="M10.5 5.5H14V9"/></svg>Market Research</button>
       <span class="sp"></span>
       <button class="pr" id="printBtn" type="button" onclick="window.print()">Print or save as PDF</button>
     </nav>
@@ -214,6 +216,16 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     </div>
     <div class="lk-frame"><div class="lk-load">Loading map…</div><iframe id="lkFrame" title="Charlotte property lookup map" data-src="https://experience.arcgis.com/experience/19bcaee4275e4a278dd452f5056590f2/page/My-Charlotte-Lookup?views=Home" allow="geolocation; fullscreen" allowfullscreen></iframe></div>
     <p class="lk-note">Map and property records: City of Charlotte, My Charlotte Lookup. If the map does not load, use "Open in a new tab".</p>
+  </section>
+</div>
+<div class="view" id="view-market" role="tabpanel" aria-labelledby="tab-market" hidden>
+  <section class="lk">
+    <div class="lk-bar">
+      <div><h1>Market research</h1><p>Charlotte open data: housing, permits, development, demographics, crime and neighborhood trends.</p></div>
+      <a class="btn" href="https://data.charlottenc.gov/" target="_blank" rel="noopener">Open in a new tab ↗</a>
+    </div>
+    <div class="lk-frame"><div class="lk-load">Loading data portal…</div><iframe id="mkFrame" title="Charlotte open data portal" data-src="https://data.charlottenc.gov/" allow="fullscreen" allowfullscreen></iframe></div>
+    <p class="lk-note">Data: City of Charlotte Open Data Portal, loaded live from the City each time you open this tab. If it does not load, use "Open in a new tab".</p>
   </section>
 </div>
 
@@ -415,19 +427,18 @@ $('copy').addEventListener('click',()=>{
   const b=$('copy');try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy blocked here'})}catch(err){b.textContent='Copy blocked here'}
   setTimeout(()=>{b.textContent='Copy summary'},1800);
 });
+const VIEWS={analysis:['view-deal','tab-analysis',null,'Investment Intelligence'],lookup:['view-lookup','tab-lookup','lkFrame','Property Lookup'],market:['view-market','tab-market','mkFrame','Market Research']};
 function showView(v){
-  const look=v==='lookup';
-  $('view-deal').hidden=look;$('view-lookup').hidden=!look;
-  $('tab-analysis').setAttribute('aria-selected',String(!look));$('tab-lookup').setAttribute('aria-selected',String(look));
-  $('tab-analysis').tabIndex=look?-1:0;$('tab-lookup').tabIndex=look?0:-1;
-  $('printBtn').hidden=look;
-  if(look){const f=$('lkFrame');if(!f.src)f.src=f.dataset.src}
-  document.title='Agape Enterprises | '+(look?'Property Lookup':'Investment Intelligence');
+  if(!VIEWS[v])v='analysis';
+  for(const [k,[view,tab,frame]] of Object.entries(VIEWS)){const on=k===v;$(view).hidden=!on;$(tab).setAttribute('aria-selected',String(on));$(tab).tabIndex=on?0:-1;if(on&&frame){const f=$(frame);if(!f.src)f.src=f.dataset.src}}
+  $('printBtn').hidden=v!=='analysis';
+  document.title='Agape Enterprises | '+VIEWS[v][3];
 }
+const hashView=()=>location.hash.slice(1)||'analysis';
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{const v=t.dataset.view;if(location.hash!=='#'+v)history.pushState(null,'','#'+v);showView(v)}));
 document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const ts=[...document.querySelectorAll('.tab')],i=ts.indexOf(document.activeElement);if(i<0)return;const n=ts[(i+(e.key==='ArrowRight'?1:ts.length-1))%ts.length];n.focus();n.click()});
-window.addEventListener('popstate',()=>showView(location.hash==='#lookup'?'lookup':'analysis'));
-showView(location.hash==='#lookup'?'lookup':'analysis');
+window.addEventListener('popstate',()=>showView(hashView()));
+showView(hashView());
 init();
 </script>
 </body>
