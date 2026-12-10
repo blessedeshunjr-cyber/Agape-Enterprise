@@ -26,6 +26,7 @@ async function load(){
     const r=await fetch(u);const d=await r.json();
     if(!d.ok)throw new Error(d.error||'Sheet error');
     rows=d.rows;lastSync=new Date();
+    rows.forEach(r=>['Last sale date','Date mailed','Next follow-up'].forEach(k=>{const v=r[k];if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(v))r[k]=v.slice(0,10)}));
     setSync('ok','Synced with Google Sheet · '+lastSync.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}));
   }catch(e){setSync('err','Could not reach the Google Sheet. Tap Refresh to try again.')}
   render();
