@@ -40,14 +40,41 @@ h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
 .verdict.bad{border-left-color:var(--crit)}.verdict.bad .big{color:var(--crit)}
 </style>
 <style>
-.brand{border-bottom:1px solid var(--line);background:var(--panel)}
-.brand-in{max-width:1240px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--ink)}
-.logo .mark{width:34px;height:34px;border-radius:8px;background:var(--accent);color:var(--panel);display:grid;place-items:center;font-size:20px}
-.logo small{font-family:var(--body);font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-left:4px}
-@media print{.brand .btn,.side{display:none!important}.main{grid-template-columns:1fr}body{background:#fff}}
+.site-head{background:#0f3d36;color:#fff}
+.site-head .in{max-width:1240px;margin:0 auto;padding:14px 16px 0;display:flex;flex-direction:column;gap:12px}
+.site-head .row1{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none}
+.logo .mark{width:38px;height:38px;border-radius:9px;background:#fff;color:#0f3d36;display:grid;place-items:center;font-family:var(--display);font-size:22px;font-weight:600}
+.logo .nm{display:flex;flex-direction:column;line-height:1.1}
+.logo .nm b{font-family:var(--display);font-size:22px;font-weight:600}
+.logo .nm small{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#b9d8d0;margin-top:3px}
+.loc{font-size:13px;color:#b9d8d0}
+.tabs{display:flex;gap:4px;align-items:flex-end;overflow-x:auto}
+.tab{font:inherit;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;padding:9px 18px;border:0;border-radius:10px 10px 0 0;background:rgba(255,255,255,.08);color:#d6e8e3;cursor:pointer;white-space:nowrap}
+.tab:hover{background:rgba(255,255,255,.16);color:#fff}
+.tab[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+.tab svg{width:16px;height:16px;flex:none}
+.tabs .sp{flex:1}
+.tabs .pr{font:inherit;font-size:13px;background:transparent;border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:8px;padding:6px 12px;margin-bottom:6px;cursor:pointer;white-space:nowrap}
+.tabs .pr:hover{background:rgba(255,255,255,.12)}
+.view[hidden]{display:none!important}
+@media print{.site-head .tabs,.side,#view-lookup{display:none!important}.main{grid-template-columns:1fr}body{background:#fff}.site-head{background:#fff;color:#000}.logo,.logo .nm small{color:#000}}
 </style>
-<div class="brand"><div class="brand-in"><div class="logo"><span class="mark" aria-hidden="true">A</span>Agape Investments<small>Investment Intelligence</small></div><button class="btn" type="button" onclick="window.print()">Print or save as PDF</button></div></div>
+<header class="site-head">
+  <div class="in">
+    <div class="row1">
+      <a class="logo" href="#analysis"><span class="mark" aria-hidden="true">A</span><span class="nm"><b>Agape Investments</b><small>Investment Intelligence</small></span></a>
+      <span class="loc">Charlotte, North Carolina</span>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-analysis" aria-controls="view-deal" data-view="analysis"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 13.5h12M4 11V7M8 11V3M12 11V6"/></svg>Deal Analysis</button>
+      <button class="tab" role="tab" id="tab-lookup" aria-controls="view-lookup" data-view="lookup"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 14.5s4.5-4.2 4.5-8a4.5 4.5 0 0 0-9 0c0 3.8 4.5 8 4.5 8z"/><circle cx="8" cy="6.5" r="1.6"/></svg>Property Lookup</button>
+      <span class="sp"></span>
+      <button class="pr" id="printBtn" type="button" onclick="window.print()">Print or save as PDF</button>
+    </nav>
+  </div>
+</header>
+<div class="view" id="view-deal" role="tabpanel" aria-labelledby="tab-analysis">
 <header class="top">
   <div>
     <div class="eyebrow">Rental deal analysis · small multifamily</div>
@@ -166,11 +193,38 @@ h3{font-size:16px;margin:16px 0 6px}
 </style>
   <aside class="card side" aria-label="Adjust assumptions"><h2>Adjust assumptions</h2><p class="hint">Drag a slider or type a number. Every figure on the page updates.</p><div id="controls"></div><button class="btn reset" id="reset" type="button">Reset to starting values</button><button class="btn reset" id="copy" type="button">Copy summary</button></aside>
 </main>
+</div>
 
 <style>
-.foot{max-width:1240px;margin:0 auto;padding:0 16px 32px;color:var(--muted);font-size:12px}
+.lk{max-width:1240px;margin:16px auto 24px;padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.lk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.lk-bar h1{font-size:28px;line-height:1.15}
+.lk-bar p{margin:2px 0 0;color:var(--muted);font-size:14px}
+.lk-frame{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;height:calc(100vh - 230px);min-height:560px}
+.lk-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.lk-load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.lk-note{font-size:12px;color:var(--muted);margin:0}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 </style>
-<footer class="foot">© Agape Investments. Estimates for discussion only, not an appraisal, offer, or lending advice. Starting values are examples; replace them with the property's actual figures, quotes and inspection results. In seller finance with no payments, cash flow is shown before the balloon, which you would repay by refinancing or selling.</footer>
+<div class="view" id="view-lookup" role="tabpanel" aria-labelledby="tab-lookup" hidden>
+  <section class="lk">
+    <div class="lk-bar">
+      <div><h1>Property lookup</h1><p>Search an address for parcel, zoning, tax and city service details.</p></div>
+      <a class="btn" id="lkOpen" href="https://experience.arcgis.com/experience/19bcaee4275e4a278dd452f5056590f2/page/My-Charlotte-Lookup?views=Home" target="_blank" rel="noopener">Open in a new tab ↗</a>
+    </div>
+    <div class="lk-frame"><div class="lk-load">Loading map…</div><iframe id="lkFrame" title="Charlotte property lookup map" data-src="https://experience.arcgis.com/experience/19bcaee4275e4a278dd452f5056590f2/page/My-Charlotte-Lookup?views=Home" allow="geolocation; fullscreen" allowfullscreen></iframe></div>
+    <p class="lk-note">Map and property records: City of Charlotte, My Charlotte Lookup. If the map does not load, use "Open in a new tab".</p>
+  </section>
+</div>
+
+<style>
+.foot{border-top:1px solid var(--line);background:var(--panel);margin-top:8px}
+.foot .in{max-width:1240px;margin:0 auto;padding:20px 16px 28px;display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;color:var(--muted);font-size:12px}
+.foot b{font-family:var(--display);font-size:16px;color:var(--ink);font-weight:600}
+.foot p{margin:4px 0 0;max-width:640px}
+</style>
+<footer class="foot"><div class="in"><div><b>Agape Investments</b><p>Estimates for discussion only, not an appraisal, offer, or lending advice. Starting values are examples; replace them with the property's actual figures, quotes and inspection results. In seller finance with no payments, cash flow is shown before the balloon, which you would repay by refinancing or selling.</p></div><div>© <span id="yrNow"></span> Agape Investments · Charlotte, NC</div></div></footer>
+<script>document.getElementById('yrNow').textContent=new Date().getFullYear()</script>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -361,6 +415,19 @@ $('copy').addEventListener('click',()=>{
   const b=$('copy');try{navigator.clipboard.writeText(txt).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy blocked here'})}catch(err){b.textContent='Copy blocked here'}
   setTimeout(()=>{b.textContent='Copy summary'},1800);
 });
+function showView(v){
+  const look=v==='lookup';
+  $('view-deal').hidden=look;$('view-lookup').hidden=!look;
+  $('tab-analysis').setAttribute('aria-selected',String(!look));$('tab-lookup').setAttribute('aria-selected',String(look));
+  $('tab-analysis').tabIndex=look?-1:0;$('tab-lookup').tabIndex=look?0:-1;
+  $('printBtn').hidden=look;
+  if(look){const f=$('lkFrame');if(!f.src)f.src=f.dataset.src}
+  document.title='Agape Investments | '+(look?'Property Lookup':'Investment Intelligence');
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{const v=t.dataset.view;if(location.hash!=='#'+v)history.pushState(null,'','#'+v);showView(v)}));
+document.querySelector('.tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const ts=[...document.querySelectorAll('.tab')],i=ts.indexOf(document.activeElement);if(i<0)return;const n=ts[(i+(e.key==='ArrowRight'?1:ts.length-1))%ts.length];n.focus();n.click()});
+window.addEventListener('popstate',()=>showView(location.hash==='#lookup'?'lookup':'analysis'));
+showView(location.hash==='#lookup'?'lookup':'analysis');
 init();
 </script>
 </body>
