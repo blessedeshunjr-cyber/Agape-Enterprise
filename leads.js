@@ -117,7 +117,8 @@ function card(r){
       '<h4 style="margin-top:12px">Property</h4><dl><dt>Building type</dt><dd>'+esc(title(r['Building type'])||'—')+'</dd><dt>Last sale</dt><dd>'+esc(r['Last sale date']||'—')+' · '+money(r['Last sale price'])+'</dd><dt>Years since sale</dt><dd>'+(yh!=null?Math.floor(yh):'—')+'</dd><dt>Parcel ID</dt><dd>'+esc(id)+'</dd>'+(r['Check this']?'<dt>Check this</dt><dd>'+esc(r['Check this'])+'</dd>':'')+'</dl>'+
       '<label class="lfl">Unpaid taxes (after checking county)<select data-f="Unpaid taxes? (Yes)"><option value=""'+(r['Unpaid taxes? (Yes)']?'':' selected')+'>Not checked</option><option value="Yes"'+(String(r['Unpaid taxes? (Yes)']).toLowerCase()==='yes'?' selected':'')+'>Yes</option><option value="No"'+(String(r['Unpaid taxes? (Yes)']).toLowerCase()==='no'?' selected':'')+'>No</option></select></label>'+
       '<label class="lfl">Notes<textarea data-f="Notes">'+esc(r.Notes||'')+'</textarea></label>'+
-      '<div class="lbtn"><button class="btn" type="button" data-act="analyze">Analyze deal</button>'+(/^NEW-/.test(id)?'':'<button class="btn" type="button" data-act="map">View on GIS map</button>')+'</div><div class="lsave" aria-live="polite">'+esc(msgs[id]||'')+'</div></div>'+
+      '<label class="lfl">Listing link<input type="url" data-f="Listing link" value="'+esc(r['Listing link']||'')+'" placeholder="Zillow, Redfin or MLS link"></label>'+
+      '<div class="lbtn"><button class="btn" type="button" data-act="analyze">Analyze deal</button>'+(/^https?:\/\//i.test(String(r['Listing link']||''))?'<a class="btn" href="'+esc(r['Listing link'])+'" target="_blank" rel="noopener">View listing ↗</a>':'')+(/^NEW-/.test(id)?'':'<button class="btn" type="button" data-act="map">View on GIS map</button>')+'</div><div class="lsave" aria-live="polite">'+esc(msgs[id]||'')+'</div></div>'+
       outreach+log+
     '</div>';
   }
@@ -178,24 +179,40 @@ function analyze(r){
 function addLead(){
   const z=(typeof ORDER!=='undefined'?ORDER:[]).map(x=>'<option>'+x+'</option>').join('');
   const body='<form class="pform"><label class="wide">Property address<input name="Address" required placeholder="1234 Example St"></label>'+
-    '<label>ZIP<input name="ZIP" list="zipList" inputmode="numeric" maxlength="5"><datalist id="zipList">'+z+'</datalist></label><label>Units<select name="Units"><option></option><option>2</option><option>3</option><option>4</option></select></label>'+
-    '<label>Year built<input name="Year built" inputmode="numeric" maxlength="4"></label><label>List price<input name="List price" inputmode="numeric" placeholder="if listed"></label>'+
-    '<label class="wide">Owner (if known)<input name="Owner"></label>'+
+    '<label>ZIP<input name="ZIP" list="zipList" inputmode="numeric" maxlength="5"><datalist id="zipList">'+z+'</datalist></label><label>Units<select name="Units"><option></option><option>1</option><option>2</option><option>3</option><option>4</option></select></label>'+
+    '<label>List price<input name="List price" inputmode="numeric" placeholder="if listed"></label><label>Year built<input name="Year built" inputmode="numeric" maxlength="4"></label>'+
+    '<label class="wide">Listing link<input name="Listing link" type="url" placeholder="Zillow, Redfin or MLS link"></label>'+
     '<label class="wide">Listing agent<span class="fuline">'+agentSelect({})+'<button type="button" class="btn sm" data-newagent>+ New</button></span></label>'+
-    '<label class="wide">Notes<textarea name="Notes" rows="2"></textarea></label></form>'+
+    '<label class="wide">Owner (if known)<input name="Owner"></label>'+
+    '<div class="wide psub">Where it stands</div>'+
+    '<label>Your decision<select name="Status"><option value="">Not decided yet</option><option>Pursue</option><option>Maybe</option></select></label>'+
+    '<label>Outreach<select name="Outreach">'+OUTREACH.map(o=>'<option>'+o+'</option>').join('')+'</select></label>'+
+    '<label>LOI sent on<input name="LOI sent date" type="date"></label>'+
+    '<label>Next follow-up<span class="fuline"><input name="Next follow-up" type="date"><button type="button" class="btn sm" data-p7>+7 days</button></span></label>'+
+    '<label class="wide">Notes<textarea name="Notes" rows="2" placeholder="Offer amount, terms, anything the agent said"></textarea></label></form>'+
+    '<p class="clog-empty">If you enter an LOI date, it is also added to this lead\'s contact log.</p>'+
     '<div class="pact"><button class="btn pri" type="button" data-save>Add lead</button><span class="lsave" aria-live="polite"></span></div>';
   const m=AG.openModal('Add a lead',body);
-  const form=m.el.querySelector('.pform'),msg=m.el.querySelector('.lsave'),sel=form.querySelector('[data-f="Agent ID"]');
-  m.el.querySelector('[data-newagent]').addEventListener('click',async()=>{const id=await window.AGRel.editPerson(null,{Role:'Agent'});if(id){sel.outerHTML=agentSelect({'Agent ID':id})}});
+  const form=m.el.querySelector('.pform'),msg=m.el.querySelector('.lsave');
+  m.el.querySelector('[data-newagent]').addEventListener('click',async()=>{const id=await window.AGRel.editPerson(null,{Role:'Agent'});if(id){form.querySelector('[data-f="Agent ID"]').outerHTML=agentSelect({'Agent ID':id})}});
+  m.el.querySelector('[data-p7]').addEventListener('click',()=>{form.elements['Next follow-up'].value=AG.addDays(AG.today(),7)});
+  form.elements['LOI sent date'].addEventListener('change',()=>{const o=form.elements.Outreach;if(form.elements['LOI sent date'].value&&o.value==='Not contacted')o.value='LOI sent'});
   m.el.querySelector('[data-save]').addEventListener('click',async()=>{
-    const f={};['Address','ZIP','Units','Year built','List price','Owner','Notes'].forEach(k=>f[k]=String(form.elements[k].value||'').trim());
+    const f={};['Address','ZIP','Units','Year built','List price','Listing link','Owner','Notes','Status','Outreach','LOI sent date','Next follow-up'].forEach(k=>f[k]=String(form.elements[k].value||'').trim());
     f['Agent ID']=form.querySelector('[data-f="Agent ID"]').value;
-    if(!f.Address){msg.textContent='Add the address first.';return}
+    if(!f.Address){msg.textContent='Add the address first.';form.elements.Address.focus();return}
+    if(f['LOI sent date']&&!f.Status){msg.textContent='Choose Pursue or Maybe so outreach can be tracked.';form.elements.Status.focus();return}
     f.Address=f.Address.toUpperCase()+(/CHARLOTTE/i.test(f.Address)?'':' CHARLOTTE NC');f.Owner=f.Owner.toUpperCase();
-    msg.textContent='Saving…';
-    try{const d=await AG.post('addLead',{fields:f});AG.st.leads.push(Object.assign({'Parcel ID':d.id,Source:'Added on site',Updated:AG.today()},f));open.add(String(d.id));pipeFilter='all';stripFilter='';m.close();AG.emit();
-      setTimeout(()=>{const el=document.querySelector('.lead[data-id="'+CSS.escape(String(d.id))+'"]');el&&el.scrollIntoView({block:'center'})},50)}
-    catch(e){msg.textContent='Not saved. Check your connection and try again.'}
+    f['List price']=f['List price'].replace(/[$,\s]/g,'');
+    if(f['LOI sent date'])f['Last contact']=f['LOI sent date'];
+    msg.textContent='Saving…';m.el.querySelector('[data-save]').disabled=true;
+    try{
+      const d=await AG.post('addLead',{fields:f});const id=String(d.id);
+      AG.st.leads.push(Object.assign({'Parcel ID':id,Source:'Added on site',Updated:AG.today()},f));
+      if(f['LOI sent date']){try{const lg={Date:f['LOI sent date'],For:'lead','Ref ID':id,Type:'LOI sent',Note:f['List price']?'LOI sent on listing at $'+Number(f['List price']).toLocaleString('en-US'):'LOI sent'};const r=await AG.post('addLog',{fields:lg});lg.ID=r.id;AG.st.log.push(lg)}catch(e){}}
+      open.add(id);pipeFilter='all';stripFilter='';$('lQ').value='';$('lZip').value='';$('lUnits').value='';$('lOut').value='';m.close();AG.emit();
+      setTimeout(()=>{const el=document.querySelector('.lead[data-id="'+CSS.escape(id)+'"]');el&&el.scrollIntoView({block:'start'})},60);
+    }catch(e){msg.textContent='Not saved. Check your connection and try again.';m.el.querySelector('[data-save]').disabled=false}
   });
 }
 
