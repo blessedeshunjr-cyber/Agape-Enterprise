@@ -96,7 +96,10 @@ function card(r){
   const mail=[r['Mailing address'],r['Mailing city']].filter(Boolean).map(title).join(', ')+(r['Mail state']?', '+r['Mail state']+' '+(r['Mail ZIP']||''):'');
   const yh=yearsHeld(r);
   const play=inPlay(r);
-  const outRow=play?'<div class="orow"><span class="pill '+OCLS[o]+'">'+esc(o)+'</span>'+(!['Closed','Dead'].includes(o)?AG.dueChip(r['Next follow-up']):'')+(ag?'<span class="oag">Agent: '+esc(ag.Name)+'</span>':'')+'</div>':'';
+  const lastAn=v2()?AG.analysesFor('lead',id)[0]:null;
+  const anChip=lastAn&&lastAn.metrics?'<span class="oag">Analysis: CoC '+pct(lastAn.metrics.coc)+' · '+esc(lastAn.metrics.verdict)+'</span>':'';
+  const outRow0=play?'<div class="orow"><span class="pill '+OCLS[o]+'">'+esc(o)+'</span>'+(!['Closed','Dead'].includes(o)?AG.dueChip(r['Next follow-up']):'')+(ag?'<span class="oag">Agent: '+esc(ag.Name)+'</span>':'')+anChip+'</div>':'';
+  const outRow=outRow0||(anChip?'<div class="orow">'+anChip+'</div>':'');
   const meta=[r.ZIP,r.Units?r.Units+' units':'',r['Year built']?'built '+r['Year built']:'',r['List price']?'listed '+money(r['List price']):r['Assessed value']?'assessed '+money(r['Assessed value']):''].filter(Boolean).join(' · ');
   const sug=suggest[id];
   let body='';
@@ -115,6 +118,7 @@ function card(r){
     body='<div class="lead-body">'+
       '<div><h4>Owner</h4><dl><dt>Owner</dt><dd>'+esc(owner||'—')+'</dd><dt>Mailing address</dt><dd>'+esc(mail||'—')+'</dd><dt>Owner mails elsewhere</dt><dd>'+esc(r['Owner mails elsewhere']||'—')+'</dd><dt>Parcels, same owner</dt><dd>'+esc(r['Parcels, same owner + mail']||'—')+'</dd></dl>'+
       '<h4 style="margin-top:12px">Property</h4><dl><dt>Building type</dt><dd>'+esc(title(r['Building type'])||'—')+'</dd><dt>Last sale</dt><dd>'+esc(r['Last sale date']||'—')+' · '+money(r['Last sale price'])+'</dd><dt>Years since sale</dt><dd>'+(yh!=null?Math.floor(yh):'—')+'</dd><dt>Parcel ID</dt><dd>'+esc(id)+'</dd>'+(r['Check this']?'<dt>Check this</dt><dd>'+esc(r['Check this'])+'</dd>':'')+'</dl>'+
+      '<h4 style="margin-top:14px">Saved analyses</h4>'+(v2()?analysesHtml(id):'<p class="clog-empty">Available after the sheet script update.</p>')+
       '<label class="lfl">Unpaid taxes (after checking county)<select data-f="Unpaid taxes? (Yes)"><option value=""'+(r['Unpaid taxes? (Yes)']?'':' selected')+'>Not checked</option><option value="Yes"'+(String(r['Unpaid taxes? (Yes)']).toLowerCase()==='yes'?' selected':'')+'>Yes</option><option value="No"'+(String(r['Unpaid taxes? (Yes)']).toLowerCase()==='no'?' selected':'')+'>No</option></select></label>'+
       '<label class="lfl">Notes<textarea data-f="Notes">'+esc(r.Notes||'')+'</textarea></label>'+
       '<label class="lfl">Listing link<input type="url" data-f="Listing link" value="'+esc(r['Listing link']||'')+'" placeholder="Zillow, Redfin or MLS link"></label>'+
@@ -166,14 +170,115 @@ function fillZip(){
   $('lZip').value=zs.includes(cur)?cur:'';
 }
 
+function restoreAnalysis(inputs,leadId){
+  Object.keys(inputs||{}).forEach(k=>{if(k in START)S[k]=inputs[k]});
+  if(leadId)S.leadId=String(leadId);
+  if($('zipSel'))$('zipSel').value=S.zip;if($('addr'))$('addr').value=S.address;if($('yr'))$('yr').value=S.year;
+  buildControls();window.render();
+  history.pushState(null,'','#analysis');showView('analysis');window.scrollTo({top:0,behavior:'smooth'});
+}
 function analyze(r){
+  const id=String(r['Parcel ID']);const saved=AG.analysesFor('lead',id)[0];
+  if(saved){restoreAnalysis(saved.inputs,id);setSaveMsg('Opened your analysis from '+AG.fmtDate(saved.entry.Date)+'.');return}
+  S.leadId=id;
   S.address=street(r.Address);if($('addr'))$('addr').value=S.address;
   const z=Number(r.ZIP);if(typeof Z!=='undefined'&&Z[z]){S.zip=z;$('zipSel').value=z}
   const u=Number(r.Units);if(u>=1&&u<=4)S.units=u;
   if(r['Year built']){S.year=String(r['Year built']);$('yr').value=S.year}
   if(Number(r['List price'])>0)S.price=Number(r['List price']);
-  buildControls();window.render();
+  buildControls();window.render();setSaveMsg('');
   history.pushState(null,'','#analysis');showView('analysis');window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// ---- save the current Deal Analysis to a lead ----
+const money0=n=>isFinite(n)?(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-US'):'—';
+const pct=n=>isFinite(n)?(n*100).toFixed(1)+'%':'—';
+function setSaveMsg(html){const el=$('saveAnMsg');if(el)el.innerHTML=html||''}
+function normStreet(a){return String(a||'').toUpperCase().replace(/[.,#]/g,' ').replace(/\s+CHARLOTTE\s+NC.*$/,'').replace(/\b(DRIVE)\b/g,'DR').replace(/\b(STREET)\b/g,'ST').replace(/\b(ROAD)\b/g,'RD').replace(/\b(AVENUE)\b/g,'AV').replace(/\bAVE\b/g,'AV').replace(/\b(LANE)\b/g,'LN').replace(/\b(COURT)\b/g,'CT').replace(/\b(CIRCLE)\b/g,'CR').replace(/\bCIR\b/g,'CR').replace(/\s+/g,' ').trim()}
+function matchLead(){
+  if(S.leadId){const r=byId(S.leadId);if(r&&(!S.address||normStreet(r.Address)===normStreet(S.address)))return r}
+  const n=normStreet(S.address);if(!n)return null;
+  return rows().find(r=>normStreet(r.Address)===n)||null;
+}
+function toConfirm(){
+  const keys=['price','rent','rehab','tax','ins','util','rate'];
+  const out=[];
+  keys.forEach(k=>{
+    if(S.fin==='seller'&&k==='rate')return;
+    if(S[k]!==START[k]||(S[k+'Mode']||'pct')!==(START[k+'Mode']||'pct'))return;
+    const sp=spec(k),v=S[k],isAmt=sp[3]==='$';
+    out.push(LBL[k]+' ('+(isAmt?money0(v):v+(sp[4]||''))+')');
+  });
+  return out;
+}
+function snapshot(){
+  const m=model(S),t=S.target/100,mo=maxOffer(S,m,t);
+  const verdict=m.coc>=t?'Meets target':(isFinite(mo)&&S.price<=mo*1.1?'Negotiate':'Pass at this price');
+  const inputs={};Object.keys(START).forEach(k=>inputs[k]=S[k]);
+  return {v:1,inputs,metrics:{coc:m.coc,cf:m.cf,cap:m.cap,dscr:isFinite(m.dscr)?m.dscr:null,noi:m.noi,cash:m.cash,maxOffer:isFinite(mo)?mo:null,target:S.target,verdict,price:S.price,rent:S.rent,units:S.units,fin:S.fin},confirm:toConfirm()};
+}
+function summaryText(sn){
+  const m=sn.metrics;
+  return 'Price '+money0(m.price)+' · '+m.units+' units at '+money0(m.rent)+' · '+(m.fin==='seller'?'seller finance':'bank loan')+' · Cash flow '+money0(m.cf)+'/yr · CoC '+pct(m.coc)+' · Cap '+pct(m.cap)+' · DSCR '+(m.dscr!=null?m.dscr.toFixed(2):'n/a')+' · Max offer at '+m.target+'%: '+(m.maxOffer!=null?money0(m.maxOffer):'none')+' · '+m.verdict+(sn.confirm.length?' · To confirm: '+sn.confirm.join('; '):'');
+}
+async function writeAnalysis(leadId,sn){
+  const entry={Date:AG.today(),For:'lead','Ref ID':String(leadId),Type:'Analysis',Note:summaryText(sn)+'\n'+AG.AN_MARK+JSON.stringify({v:sn.v,inputs:sn.inputs,metrics:sn.metrics,confirm:sn.confirm})};
+  const d=await AG.post('addLog',{fields:entry});entry.ID=d.id;entry.Created=new Date().toISOString();AG.st.log.push(entry);AG.emit();return entry;
+}
+async function saveAnalysis(){
+  if(!AG.connected()||!AG.st.loaded){setSaveMsg('Leads are still loading. Try again in a moment.');AG.load();return}
+  if(AG.st.version<2){setSaveMsg('Update the script in your Google Sheet first.');return}
+  const sn=snapshot(),lead=matchLead();
+  if(lead){
+    const id=String(lead['Parcel ID']);setSaveMsg('Saving…');
+    try{await writeAnalysis(id,sn);S.leadId=id;setSaveMsg('Saved to <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(lead.Address))+'</a> · '+AG.fmtDate(AG.today()))}
+    catch(e){setSaveMsg('Not saved. Check your connection and try again.')}
+    return;
+  }
+  const z=(typeof ORDER!=='undefined'?ORDER:[]).map(x=>'<option>'+x+'</option>').join('');
+  const body='<p class="clog-empty" style="margin-top:0">No lead matches this address yet, so this creates a new one with your analysis attached.</p>'+
+    '<form class="pform"><label class="wide">Property address<input name="Address" required value="'+esc(S.address||'')+'" placeholder="1234 Example St"></label>'+
+    '<label>ZIP<input name="ZIP" list="zipList2" inputmode="numeric" maxlength="5" value="'+esc(S.zip||'')+'"><datalist id="zipList2">'+z+'</datalist></label><label>Units<select name="Units">'+[1,2,3,4].map(u=>'<option'+(u===S.units?' selected':'')+'>'+u+'</option>').join('')+'</select></label>'+
+    '<label>Asking price<input name="List price" inputmode="numeric" placeholder="if listed"></label><label>Year built<input name="Year built" inputmode="numeric" maxlength="4" value="'+esc(S.year||'')+'"></label>'+
+    '<label class="wide">Listing link<input name="Listing link" type="url" placeholder="Zillow, Redfin or MLS link"></label>'+
+    '<label class="wide">Listing agent<span class="fuline">'+agentSelect({})+'<button type="button" class="btn sm" data-newagent>+ New</button></span></label>'+
+    '<div class="wide psub">Where it stands</div>'+
+    '<label>Your decision<select name="Status"><option value="">Not decided yet</option><option>Pursue</option><option>Maybe</option><option>Pass</option></select></label>'+
+    '<label>Outreach<select name="Outreach">'+OUTREACH.map(o=>'<option>'+o+'</option>').join('')+'</select></label>'+
+    '<label>LOI sent on<input name="LOI sent date" type="date"></label><label>Next follow-up<input name="Next follow-up" type="date"></label>'+
+    '<label class="wide">Notes<textarea name="Notes" rows="2"></textarea></label></form>'+
+    (sn.confirm.length?'<div class="osug" style="display:block;margin-top:12px"><b>Still default assumptions, to confirm:</b> '+esc(sn.confirm.join('; '))+'</div>':'')+
+    '<div class="pact"><button class="btn pri" type="button" data-save>Save lead and analysis</button><span class="lsave" aria-live="polite"></span></div>';
+  const md=AG.openModal('Save analysis to Leads',body);
+  const form=md.el.querySelector('.pform'),msg=md.el.querySelector('.lsave');
+  md.el.querySelector('[data-newagent]').addEventListener('click',async()=>{const aid=await window.AGRel.editPerson(null,{Role:'Agent'});if(aid)form.querySelector('[data-f="Agent ID"]').outerHTML=agentSelect({'Agent ID':aid})});
+  form.elements['LOI sent date'].addEventListener('change',()=>{const o=form.elements.Outreach;if(form.elements['LOI sent date'].value&&o.value==='Not contacted')o.value='LOI sent'});
+  md.el.querySelector('[data-save]').addEventListener('click',async()=>{
+    const f={};['Address','ZIP','Units','Year built','List price','Listing link','Notes','Status','Outreach','LOI sent date','Next follow-up'].forEach(k=>f[k]=String(form.elements[k].value||'').trim());
+    f['Agent ID']=form.querySelector('[data-f="Agent ID"]').value;
+    if(!f.Address){msg.textContent='Add the address first.';form.elements.Address.focus();return}
+    if(f['LOI sent date']&&!['Pursue','Maybe'].includes(f.Status)){msg.textContent='Choose Pursue or Maybe so outreach can be tracked.';form.elements.Status.focus();return}
+    f.Address=f.Address.toUpperCase()+(/CHARLOTTE/i.test(f.Address)?'':' CHARLOTTE NC');f['List price']=f['List price'].replace(/[$,\s]/g,'');
+    if(f['LOI sent date'])f['Last contact']=f['LOI sent date'];
+    msg.textContent='Saving…';md.el.querySelector('[data-save]').disabled=true;
+    try{
+      const d=await AG.post('addLead',{fields:f});const id=String(d.id);
+      AG.st.leads.push(Object.assign({'Parcel ID':id,Source:'Added on site',Updated:AG.today()},f));
+      if(f['LOI sent date']){try{const lg={Date:f['LOI sent date'],For:'lead','Ref ID':id,Type:'LOI sent',Note:'LOI sent'};const r=await AG.post('addLog',{fields:lg});lg.ID=r.id;AG.st.log.push(lg)}catch(e){}}
+      await writeAnalysis(id,sn);
+      S.leadId=id;S.address=street(f.Address);$('addr').value=S.address;window.render();
+      md.close();setSaveMsg('Saved as a new lead: <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(f.Address))+'</a>');
+    }catch(e){msg.textContent='Not saved. Check your connection and try again.';md.el.querySelector('[data-save]').disabled=false}
+  });
+}
+function analysesHtml(id){
+  const list=AG.analysesFor('lead',id);
+  if(!list.length)return '<p class="clog-empty">No saved analysis yet. Tap <b>Analyze deal</b>, then <b>Save to Leads</b>.</p>';
+  return '<ul class="anlist">'+list.map(a=>{const m=a.metrics||{};const good=m.verdict==='Meets target',bad=/Pass/.test(m.verdict);
+    return '<li><div class="an-h"><b>'+esc(AG.fmtDate(a.entry.Date))+' · '+money0(m.price)+'</b><span class="pill '+(good?'good':bad?'bad':'warn')+'">'+esc(m.verdict||'')+'</span></div>'+
+      '<div class="an-m"><span>CoC <b>'+pct(m.coc)+'</b></span><span>Cash flow <b>'+money0(m.cf)+'/yr</b></span><span>Cap <b>'+pct(m.cap)+'</b></span><span>DSCR <b>'+(m.dscr!=null?Number(m.dscr).toFixed(2):'n/a')+'</b></span><span>Max offer @'+esc(m.target)+'% <b>'+(m.maxOffer!=null?money0(m.maxOffer):'none')+'</b></span><span>'+esc(m.units)+' units @ '+money0(m.rent)+' · '+(m.fin==='seller'?'seller finance':'bank loan')+'</span></div>'+
+      (a.confirm&&a.confirm.length?'<div class="an-c">To confirm: '+esc(a.confirm.join('; '))+'</div>':'')+
+      '<div class="an-b"><button type="button" class="btn sm" data-anopen="'+esc(a.entry.ID)+'">Open in Deal Analysis</button><button type="button" class="btn sm danger" data-andel="'+esc(a.entry.ID)+'">Delete</button></div></li>'}).join('')+'</ul>';
 }
 
 function addLead(){
@@ -229,6 +334,10 @@ function wire(){
     if(sb){const s=sb.dataset.s;const next=decisionOf(r)===s?'':s;const f={Status:next};if(['Pursue','Maybe'].includes(next)&&!r.Outreach)f.Outreach='Not contacted';save(id,f);return}
     const plus=e.target.closest('[data-plus]');
     if(plus){save(id,{'Next follow-up':AG.addDays(AG.today(),Number(plus.dataset.plus))});return}
+    const ao=e.target.closest('[data-anopen]');
+    if(ao){const an=AG.analysesFor('lead',id).find(x=>String(x.entry.ID)===ao.dataset.anopen);if(an){restoreAnalysis(an.inputs,id);setSaveMsg('Opened your analysis from '+AG.fmtDate(an.entry.Date)+'.')}return}
+    const ad=e.target.closest('[data-andel]');
+    if(ad){if(!confirm('Delete this saved analysis?'))return;try{await AG.post('deleteLog',{id:ad.dataset.andel});AG.st.log=AG.st.log.filter(l=>String(l.ID)!==ad.dataset.andel);AG.emit()}catch(err){msgs[id]='Could not delete. Try again.';paintMsg(id)}return}
     const act=e.target.closest('[data-act]');
     if(act){const a=act.dataset.act;
       if(a==='analyze')analyze(r);
@@ -252,6 +361,12 @@ function wire(){
   });
   AG.on(()=>{if(!$('view-leads').hidden)render()});
 }
+(function(){
+  const b=$('saveAn');if(b)b.addEventListener('click',saveAnalysis);
+  const m=$('saveAnMsg');if(m)m.addEventListener('click',e=>{const a=e.target.closest('[data-openlead]');if(a){e.preventDefault();window.leadsOpen(a.dataset.openlead)}});
+  const ad=$('addr');if(ad)ad.addEventListener('input',()=>setSaveMsg(''));
+  if(AG.connected()&&!AG.st.loaded)AG.load();
+})();
 
 window.initLeads=function(){if(!started){started=true;wire()}render()};
 window.leadsFilterZip=function(z){pipeFilter='all';stripFilter='';pendingZip=String(z);history.pushState(null,'','#leads');showView('leads');render()};

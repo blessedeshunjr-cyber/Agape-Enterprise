@@ -76,7 +76,10 @@ function openModal(title,bodyHtml,opts){
 
 // ---- contact log ----
 const LOG_TYPES={lead:['LOI sent','Follow-up email','Call','Text','Reply received','Meeting','Other'],person:['Call','Email','Text','Meeting','Other']};
-function logFor(kind,id){return st.log.filter(l=>l.For===kind&&String(l['Ref ID'])===String(id)).sort((a,b)=>String(b.Date).localeCompare(String(a.Date))||String(b.Created).localeCompare(String(a.Created)))}
+const AN_MARK='\u27E6ANALYSIS\u27E7';
+function parseAnalysis(l){const i=String(l.Note||'').indexOf(AN_MARK);if(i<0)return null;try{const d=JSON.parse(String(l.Note).slice(i+AN_MARK.length));d.entry=l;d.summary=String(l.Note).slice(0,i).trim();return d}catch(e){return null}}
+function analysesFor(kind,id){return st.log.filter(l=>l.Type==='Analysis'&&l.For===kind&&String(l['Ref ID'])===String(id)).sort((a,b)=>String(b.Date).localeCompare(String(a.Date))||String(b.Created).localeCompare(String(a.Created))).map(parseAnalysis).filter(Boolean)}
+function logFor(kind,id){return st.log.filter(l=>l.Type!=='Analysis'&&l.For===kind&&String(l['Ref ID'])===String(id)).sort((a,b)=>String(b.Date).localeCompare(String(a.Date))||String(b.Created).localeCompare(String(a.Created)))}
 function logHtml(kind,id){
   const items=logFor(kind,id);
   return '<div class="clog"><form class="clog-add"><input type="date" name="d" value="'+today()+'" aria-label="Date"><select name="t" aria-label="Type">'+LOG_TYPES[kind].map(t=>'<option>'+t+'</option>').join('')+'</select><input type="text" name="n" placeholder="Short note" aria-label="Note" maxlength="300"><button class="btn" type="submit">Log it</button></form>'+
@@ -101,6 +104,6 @@ function wireLog(root,kind,id,onAdded){
   }));
 }
 
-window.AG={st,load,post,saveFields,connected,today,addDays,fmtDate,dueState,dueChip,leadDue,personDue,on(fn){subs.push(fn)},emit,esc,showSync,openModal,logHtml,wireLog,logFor};
+window.AG={AN_MARK,analysesFor,st,load,post,saveFields,connected,today,addDays,fmtDate,dueState,dueChip,leadDue,personDue,on(fn){subs.push(fn)},emit,esc,showSync,openModal,logHtml,wireLog,logFor};
 if(connected())load();
 })();
