@@ -97,7 +97,8 @@ function card(r){
   const yh=yearsHeld(r);
   const play=inPlay(r);
   const lastAn=v2()?AG.analysesFor('lead',id)[0]:null;
-  const anChip=lastAn&&lastAn.metrics?'<span class="oag">Analysis: CoC '+pct(lastAn.metrics.coc)+' · '+esc(lastAn.metrics.verdict)+'</span>':'';
+  const allAn=v2()?AG.analysesFor('lead',id):[];const byFin={};allAn.forEach(a=>{const k=finShort(a.inputs);if(!byFin[k])byFin[k]=a});
+  const anChip=Object.keys(byFin).map(k=>{const m=byFin[k].metrics||{};return '<span class="anchip '+(m.verdict==='Meets target'?'good':/Pass/.test(m.verdict||'')?'bad':'warn')+'">'+esc(k)+': CoC '+pct(m.coc)+'</span>'}).join('');
   const outRow0=play?'<div class="orow"><span class="pill '+OCLS[o]+'">'+esc(o)+'</span>'+(!['Closed','Dead'].includes(o)?AG.dueChip(r['Next follow-up']):'')+(ag?'<span class="oag">Agent: '+esc(ag.Name)+'</span>':'')+anChip+'</div>':'';
   const outRow=outRow0||(anChip?'<div class="orow">'+anChip+'</div>':'');
   const meta=[r.ZIP,r.Units?r.Units+' units':'',r['Year built']?'built '+r['Year built']:'',r['List price']?'listed '+money(r['List price']):r['Assessed value']?'assessed '+money(r['Assessed value']):''].filter(Boolean).join(' · ');
@@ -173,14 +174,14 @@ function fillZip(){
 function restoreAnalysis(inputs,leadId){
   Object.keys(START).forEach(k=>{S[k]=inputs&&k in inputs?inputs[k]:START[k]});
   if(leadId)S.leadId=String(leadId);
-  if($('zipSel'))$('zipSel').value=S.zip;if($('addr'))$('addr').value=S.address;if($('yr'))$('yr').value=S.year;
+  if($('zipSel'))$('zipSel').value=S.zip;if($('addr'))$('addr').value=S.address;if($('yr'))$('yr').value=S.year;if($('beds'))$('beds').value=S.beds;if($('baths'))$('baths').value=S.baths;
   buildControls();window.render();
   history.pushState(null,'','#analysis');showView('analysis');window.scrollTo({top:0,behavior:'smooth'});
 }
 function analyze(r){
   const id=String(r['Parcel ID']);const saved=AG.analysesFor('lead',id)[0];
   if(saved){restoreAnalysis(saved.inputs,id);setSaveMsg('Opened your analysis from '+AG.fmtDate(saved.entry.Date)+'.');return}
-  S.leadId=id;
+  S.leadId=id;S.beds='';S.baths='';if($('beds'))$('beds').value='';if($('baths'))$('baths').value='';
   S.address=street(r.Address);if($('addr'))$('addr').value=S.address;
   const z=String(r.ZIP||'').trim();if(/^\d{5}$/.test(z)){S.zip=Number(z);$('zipSel').value=z}
   const u=Number(r.Units);if(u>=1&&u<=4)S.units=u;
@@ -193,6 +194,13 @@ function analyze(r){
 // ---- save the current Deal Analysis to a lead ----
 const money0=n=>isFinite(n)?(n<0?'-$':'$')+Math.round(Math.abs(n)).toLocaleString('en-US'):'—';
 const pct=n=>isFinite(n)?(n*100).toFixed(1)+'%':'—';
+function finLabel(i){
+  i=i||{};const down=i.downMode==='amt'?money0(i.down)+' down':(i.down)+'% down';
+  if(i.fin==='seller'){const pay=i.sfType==='io'?'interest only':i.sfType==='amort'?'amortized '+i.sfTerm+' yr':'no payments';return 'Seller finance · '+down+' · '+i.sfRate+'% · '+pay+' · '+i.balloon+'-yr balloon'}
+  return 'Bank loan · '+down+' · '+i.rate+'% · '+i.term+' yr';
+}
+const finShort=i=>i&&i.fin==='seller'?'Seller finance':'Bank loan';
+function bbLabel(i){i=i||{};const b=i.beds!==''&&i.beds!=null?i.beds+' bd':'',t=i.baths!==''&&i.baths!=null?i.baths+' ba':'';return b||t?[b,t].filter(Boolean).join(' / ')+' each':''}
 function setSaveMsg(html){const el=$('saveAnMsg');if(el)el.innerHTML=html||''}
 function normStreet(a){return String(a||'').toUpperCase().replace(/[.,#]/g,' ').replace(/\s+CHARLOTTE\s+NC.*$/,'').replace(/\b(DRIVE)\b/g,'DR').replace(/\b(STREET)\b/g,'ST').replace(/\b(ROAD)\b/g,'RD').replace(/\b(AVENUE)\b/g,'AV').replace(/\bAVE\b/g,'AV').replace(/\b(LANE)\b/g,'LN').replace(/\b(COURT)\b/g,'CT').replace(/\b(CIRCLE)\b/g,'CR').replace(/\bCIR\b/g,'CR').replace(/\s+/g,' ').trim()}
 function matchLead(){
@@ -215,11 +223,11 @@ function snapshot(){
   const m=model(S),t=S.target/100,mo=maxOffer(S,m,t);
   const verdict=m.coc>=t?'Meets target':(isFinite(mo)&&S.price<=mo*1.1?'Negotiate':'Pass at this price');
   const inputs={};Object.keys(START).forEach(k=>inputs[k]=S[k]);
-  return {v:1,inputs,metrics:{coc:m.coc,cf:m.cf,cap:m.cap,dscr:isFinite(m.dscr)?m.dscr:null,noi:m.noi,cash:m.cash,maxOffer:isFinite(mo)?mo:null,target:S.target,verdict,price:S.price,rent:S.rent,units:S.units,fin:S.fin},confirm:toConfirm()};
+  return {v:1,inputs,metrics:{finLabel:finLabel(inputs),bb:bbLabel(inputs),coc:m.coc,cf:m.cf,cap:m.cap,dscr:isFinite(m.dscr)?m.dscr:null,noi:m.noi,cash:m.cash,maxOffer:isFinite(mo)?mo:null,target:S.target,verdict,price:S.price,rent:S.rent,units:S.units,fin:S.fin},confirm:toConfirm()};
 }
 function summaryText(sn){
   const m=sn.metrics;
-  return 'Price '+money0(m.price)+' · '+m.units+' units at '+money0(m.rent)+' · '+(m.fin==='seller'?'seller finance':'bank loan')+' · Cash flow '+money0(m.cf)+'/yr · CoC '+pct(m.coc)+' · Cap '+pct(m.cap)+' · DSCR '+(m.dscr!=null?m.dscr.toFixed(2):'n/a')+' · Max offer at '+m.target+'%: '+(m.maxOffer!=null?money0(m.maxOffer):'none')+' · '+m.verdict+(sn.confirm.length?' · To confirm: '+sn.confirm.join('; '):'');
+  return 'Price '+money0(m.price)+' · '+m.units+' units'+(m.bb?' ('+m.bb+')':'')+' at '+money0(m.rent)+' · '+(m.finLabel||(m.fin==='seller'?'seller finance':'bank loan'))+' · Cash flow '+money0(m.cf)+'/yr · CoC '+pct(m.coc)+' · Cap '+pct(m.cap)+' · DSCR '+(m.dscr!=null?m.dscr.toFixed(2):'n/a')+' · Max offer at '+m.target+'%: '+(m.maxOffer!=null?money0(m.maxOffer):'none')+' · '+m.verdict+(sn.confirm.length?' · To confirm: '+sn.confirm.join('; '):'');
 }
 async function writeAnalysis(leadId,sn){
   const entry={Date:AG.today(),For:'lead','Ref ID':String(leadId),Type:'Analysis',Note:summaryText(sn)+'\n'+AG.AN_MARK+JSON.stringify({v:sn.v,inputs:sn.inputs,metrics:sn.metrics,confirm:sn.confirm})};
@@ -231,7 +239,7 @@ async function saveAnalysis(){
   const sn=snapshot(),lead=matchLead();
   if(lead){
     const id=String(lead['Parcel ID']);setSaveMsg('Saving…');
-    try{await writeAnalysis(id,sn);S.leadId=id;setSaveMsg('Saved to <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(lead.Address))+'</a> · '+AG.fmtDate(AG.today()))}
+    try{await writeAnalysis(id,sn);S.leadId=id;setSaveMsg('Saved '+(S.fin==='seller'?'seller-finance':'bank-loan')+' analysis to <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(lead.Address))+'</a> · '+AG.fmtDate(AG.today()))}
     catch(e){setSaveMsg('Not saved. Check your connection and try again.')}
     return;
   }
@@ -267,7 +275,7 @@ async function saveAnalysis(){
       if(f['LOI sent date']){try{const lg={Date:f['LOI sent date'],For:'lead','Ref ID':id,Type:'LOI sent',Note:'LOI sent'};const r=await AG.post('addLog',{fields:lg});lg.ID=r.id;AG.st.log.push(lg)}catch(e){}}
       await writeAnalysis(id,sn);
       S.leadId=id;S.address=street(f.Address);$('addr').value=S.address;window.render();
-      md.close();setSaveMsg('Saved as a new lead: <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(f.Address))+'</a>');
+      md.close();setSaveMsg('Saved '+(S.fin==='seller'?'seller-finance':'bank-loan')+' analysis as a new lead: <a href="#leads" data-openlead="'+esc(id)+'">'+esc(street(f.Address))+'</a>');
     }catch(e){msg.textContent='Not saved. Check your connection and try again.';md.el.querySelector('[data-save]').disabled=false}
   });
 }
@@ -275,8 +283,10 @@ function analysesHtml(id){
   const list=AG.analysesFor('lead',id);
   if(!list.length)return '<p class="clog-empty">No saved analysis yet. Tap <b>Analyze deal</b>, then <b>Save to Leads</b>.</p>';
   return '<ul class="anlist">'+list.map(a=>{const m=a.metrics||{};const good=m.verdict==='Meets target',bad=/Pass/.test(m.verdict);
-    return '<li><div class="an-h"><b>'+esc(AG.fmtDate(a.entry.Date))+' · '+money0(m.price)+'</b><span class="pill '+(good?'good':bad?'bad':'warn')+'">'+esc(m.verdict||'')+'</span></div>'+
-      '<div class="an-m"><span>CoC <b>'+pct(m.coc)+'</b></span><span>Cash flow <b>'+money0(m.cf)+'/yr</b></span><span>Cap <b>'+pct(m.cap)+'</b></span><span>DSCR <b>'+(m.dscr!=null?Number(m.dscr).toFixed(2):'n/a')+'</b></span><span>Max offer @'+esc(m.target)+'% <b>'+(m.maxOffer!=null?money0(m.maxOffer):'none')+'</b></span><span>'+esc(m.units)+' units @ '+money0(m.rent)+' · '+(m.fin==='seller'?'seller finance':'bank loan')+'</span></div>'+
+    const fl=m.finLabel||finLabel(a.inputs),bb=m.bb||bbLabel(a.inputs);
+    return '<li class="an-'+(a.inputs&&a.inputs.fin==='seller'?'seller':'bank')+'"><div class="an-h"><b>'+esc(AG.fmtDate(a.entry.Date))+' · '+money0(m.price)+'</b><span class="pill '+(good?'good':bad?'bad':'warn')+'">'+esc(m.verdict||'')+'</span></div>'+
+      '<div class="an-f">'+esc(fl)+'</div>'+
+      '<div class="an-m"><span>CoC <b>'+pct(m.coc)+'</b></span><span>Cash flow <b>'+money0(m.cf)+'/yr</b></span><span>Cap <b>'+pct(m.cap)+'</b></span><span>DSCR <b>'+(m.dscr!=null?Number(m.dscr).toFixed(2):'n/a')+'</b></span><span>Max offer @'+esc(m.target)+'% <b>'+(m.maxOffer!=null?money0(m.maxOffer):'none')+'</b></span><span>'+esc(m.units)+' units @ '+money0(m.rent)+(bb?' · '+esc(bb):'')+'</span></div>'+
       (a.confirm&&a.confirm.length?'<div class="an-c">To confirm: '+esc(a.confirm.join('; '))+'</div>':'')+
       '<div class="an-b"><button type="button" class="btn sm" data-anopen="'+esc(a.entry.ID)+'">Open in Deal Analysis</button><button type="button" class="btn sm danger" data-andel="'+esc(a.entry.ID)+'">Delete</button></div></li>'}).join('')+'</ul>';
 }
