@@ -171,7 +171,7 @@ function fillZip(){
 }
 
 function restoreAnalysis(inputs,leadId){
-  Object.keys(inputs||{}).forEach(k=>{if(k in START)S[k]=inputs[k]});
+  Object.keys(START).forEach(k=>{S[k]=inputs&&k in inputs?inputs[k]:START[k]});
   if(leadId)S.leadId=String(leadId);
   if($('zipSel'))$('zipSel').value=S.zip;if($('addr'))$('addr').value=S.address;if($('yr'))$('yr').value=S.year;
   buildControls();window.render();
@@ -182,7 +182,7 @@ function analyze(r){
   if(saved){restoreAnalysis(saved.inputs,id);setSaveMsg('Opened your analysis from '+AG.fmtDate(saved.entry.Date)+'.');return}
   S.leadId=id;
   S.address=street(r.Address);if($('addr'))$('addr').value=S.address;
-  const z=Number(r.ZIP);if(typeof Z!=='undefined'&&Z[z]){S.zip=z;$('zipSel').value=z}
+  const z=String(r.ZIP||'').trim();if(/^\d{5}$/.test(z)){S.zip=Number(z);$('zipSel').value=z}
   const u=Number(r.Units);if(u>=1&&u<=4)S.units=u;
   if(r['Year built']){S.year=String(r['Year built']);$('yr').value=S.year}
   if(Number(r['List price'])>0)S.price=Number(r['List price']);
