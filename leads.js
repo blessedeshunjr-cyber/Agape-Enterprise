@@ -15,6 +15,8 @@ const decisionOf=r=>DECISIONS.includes(String(r.Status||'').trim())?String(r.Sta
 const outreachOf=r=>OUTREACH.includes(r.Outreach)?r.Outreach:'Not contacted';
 const inPlay=r=>['Pursue','Maybe'].includes(decisionOf(r));
 const v2=()=>AG.st.version>=2;
+// Outreach and the contact log stay visible once a lead has been worked, including after it is passed.
+const showOut=r=>inPlay(r)||decisionOf(r)==='Pass'||(r.Outreach&&r.Outreach!=='Not contacted')||!!r['LOI sent date']||AG.logFor('lead',String(r['Parcel ID'])).length>0;
 const oRank=o=>OUTREACH.indexOf(o);
 function street(a){return title(String(a||'').replace(/\s+CHARLOTTE\s+NC\s*$/i,'').replace(/\s{2,}/g,' ').trim())}
 function yearsHeld(r){const d=r['Last sale date'];if(!d)return null;const t=Date.parse(d);return isNaN(t)?null:(Date.now()-t)/31557600000}
@@ -95,11 +97,11 @@ function card(r){
   const owner=[r.Owner,r['Second owner']].filter(Boolean).map(title).join(' & ');
   const mail=[r['Mailing address'],r['Mailing city']].filter(Boolean).map(title).join(', ')+(r['Mail state']?', '+r['Mail state']+' '+(r['Mail ZIP']||''):'');
   const yh=yearsHeld(r);
-  const play=inPlay(r);
+  const play=showOut(r);
   const lastAn=v2()?AG.analysesFor('lead',id)[0]:null;
   const allAn=v2()?AG.analysesFor('lead',id):[];const byFin={};allAn.forEach(a=>{const k=finShort(a.inputs);if(!byFin[k])byFin[k]=a});
   const anChip=Object.keys(byFin).map(k=>{const m=byFin[k].metrics||{};return '<span class="anchip '+(m.verdict==='Meets target'?'good':/Pass/.test(m.verdict||'')?'bad':'warn')+'">'+esc(k)+': CoC '+pct(m.coc)+'</span>'}).join('');
-  const outRow0=play?'<div class="orow"><span class="pill '+OCLS[o]+'">'+esc(o)+'</span>'+(!['Closed','Dead'].includes(o)?AG.dueChip(r['Next follow-up']):'')+(ag?'<span class="oag">Agent: '+esc(ag.Name)+'</span>':'')+anChip+'</div>':'';
+  const outRow0=play?'<div class="orow"><span class="pill '+OCLS[o]+'">'+esc(o)+'</span>'+(!['Closed','Dead'].includes(o)&&decisionOf(r)!=='Pass'?AG.dueChip(r['Next follow-up']):'')+(ag?'<span class="oag">Agent: '+esc(ag.Name)+'</span>':'')+anChip+'</div>':'';
   const outRow=outRow0||(anChip?'<div class="orow">'+anChip+'</div>':'');
   const meta=[r.ZIP,r.Units?r.Units+' units':'',r['Year built']?'built '+r['Year built']:'',r['List price']?'listed '+money(r['List price']):r['Assessed value']?'assessed '+money(r['Assessed value']):''].filter(Boolean).join(' · ');
   const sug=suggest[id];
@@ -146,7 +148,7 @@ function render(){
   const list=filtered();
   $('lList').innerHTML=list.length?list.map(card).join(''):'<div class="lempty"><b>No leads match</b>Change the filters above.</div>';
   $('lAdd').hidden=!v2();
-  list.forEach(r=>{const id=String(r['Parcel ID']);if(!open.has(id)||!inPlay(r)||!v2())return;const box=document.querySelector('.lead[data-id="'+CSS.escape(id)+'"] .llog');if(box)AG.wireLog(box,'lead',id,entry=>afterLog(id,entry))});
+  list.forEach(r=>{const id=String(r['Parcel ID']);if(!open.has(id)||!showOut(r)||!v2())return;const box=document.querySelector('.lead[data-id="'+CSS.escape(id)+'"] .llog');if(box)AG.wireLog(box,'lead',id,entry=>afterLog(id,entry))});
 }
 
 // After a touch is logged: fill in dates and offer (not make) a status change.
